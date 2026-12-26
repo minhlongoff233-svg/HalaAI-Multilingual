@@ -59,7 +59,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class LoginViewModel(private val c: AppContainer) : ViewModel() {
-    data class Ui(val busy: Boolean = false, val error: String? = null)
+    data class Ui(val busy: Boolean = false, val error: String? = null, val info: String? = null)
 
     private val _ui = MutableStateFlow(Ui())
     val ui: StateFlow<Ui> = _ui.asStateFlow()
@@ -86,6 +86,35 @@ class LoginViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
+    /** code rỗng = gửi mã qua email; có code = đặt mật khẩu mới. */
+    fun recover(email: String, code: String, password: String, server: String) {
+        if (_ui.value.busy) return
+        val url = ServerUrl.normalize(server)
+        val problem = ServerUrl.error(url, BuildConfig.DEBUG)
+            ?: if (url.isEmpty()) "Hãy nhập địa chỉ máy chủ." else null
+            ?: if (!email.contains('@')) "Email không hợp lệ." else null
+            ?: if (code.isNotBlank() && password.length < 8) "Mật khẩu mới cần ít nhất 8 ký tự." else null
+        if (problem != null) {
+            _ui.value = Ui(error = problem)
+            return
+        }
+        viewModelScope.launch {
+            _ui.value = Ui(busy = true)
+            c.saveServerUrl(url)
+            val r = if (code.isBlank()) c.auth.forgot(email) else c.auth.reset(email, code, password)
+            _ui.value = when (r) {
+                is ApiResult.Ok -> Ui(
+                    info = if (code.isBlank()) {
+                        "Nếu email đã đăng ký, mã 8 số sẽ được gửi tới. Nhập mã và mật khẩu mới."
+                    } else {
+                        "Đã đổi mật khẩu. Hãy đăng nhập."
+                    },
+                )
+                is ApiResult.Err -> Ui(error = r.message)
+            }
+        }
+    }
+
     fun guest() {
         viewModelScope.launch { c.auth.guest() }
     }
@@ -102,6 +131,9 @@ fun LoginScreen() {
     var name by rememberSaveable { mutableStateOf("") }
     var server by rememberSaveable { mutableStateOf(c.cfg.serverUrl) }
     var showPassword by rememberSaveable { mutableStateOf(false) }
+    var forgot by rememberSaveable { mutableStateOf(false) }
+    var code by rememberSaveable { mutableStateOf("") }
+    val builtInServer = !BuildConfig.API_BASE_URL.contains("example.com")
 
     Column(
         Modifier
@@ -123,8 +155,8 @@ fun LoginScreen() {
 
         GlassCard(Modifier.fillMaxWidth(), glow = true) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeonButton("Đăng nhập", { register = false }, Modifier.weight(1f), filled = !register)
-                NeonButton("Đăng ký", { register = true }, Modifier.weight(1f), filled = register)
+                NeonButton("Đăng nhập", { register = false; forgot = false }, Modifier.weight(1f), filled = !register)
+                NeonButton("Đăng ký", { register = true; forgot = false }, Modifier.weight(1f), filled = register)
             }
             Spacer(Modifier.height(12.dp))
             if (register) {
@@ -152,7 +184,7 @@ fun LoginScreen() {
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text(if (register) "Mật khẩu (từ 8 ký tự)" else "Mật khẩu") },
+                label = { Text(if (forgot) "Mật khẩu mới" else if (register) "Mật khẩu (từ 8 ký tự)" else "Mật khẩu") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 colors = halaFieldColors(),
@@ -168,30 +200,53 @@ fun LoginScreen() {
                     }
                 },
             )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = server,
-                onValueChange = { server = it },
-                label = { Text("Máy chủ AI (ví dụ: https://api.ten-mien.com)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                colors = halaFieldColors(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null, tint = HalaColors.TextDim) },
-            )
+            if (forgot) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = { Text("Mã trong email (để trống để gửi mã)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = halaFieldColors(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                )
+            }
+            if (!builtInServer) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = server,
+                    onValueChange = { server = it },
+                    label = { Text("Máy chủ AI (ví dụ: https://api.ten-mien.com)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = halaFieldColors(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null, tint = HalaColors.TextDim) },
+                )
+            }
+            if (ui.info != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(ui.info.orEmpty(), color = HalaColors.Good, style = MaterialTheme.typography.bodyMedium)
+            }
             if (ui.error != null) {
                 Spacer(Modifier.height(10.dp))
                 Text(ui.error.orEmpty(), color = HalaColors.Bad, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(14.dp))
             NeonButton(
-                text = if (register) "Tạo tài khoản" else "Đăng nhập",
-                onClick = { vm.submit(register, email, password, name, server) },
+                text = if (forgot) { if (code.isBlank()) "Gửi mã" else "Đặt mật khẩu mới" } else if (register) "Tạo tài khoản" else "Đăng nhập",
+                onClick = {
+                    if (forgot) vm.recover(email, code, password, server) else vm.submit(register, email, password, name, server)
+                },
                 modifier = Modifier.fillMaxWidth(),
                 loading = ui.busy,
             )
         }
 
+        TextButton(onClick = { forgot = !forgot; register = false }) {
+            Text(if (forgot) "Quay lại đăng nhập" else "Quên mật khẩu?", color = Color.White)
+        }
         TextButton(onClick = { vm.guest() }) {
             Text("Dùng thử không cần tài khoản", color = Color.White)
         }

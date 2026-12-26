@@ -62,6 +62,15 @@ data class RegisterReq(
 data class LoginReq(val email: String, val password: String)
 
 @Serializable
+data class ForgotReq(val email: String)
+
+@Serializable
+data class ResetReq(val email: String, val code: String, @SerialName("new_password") val newPassword: String)
+
+@Serializable
+data class OkResp(val ok: Boolean = false)
+
+@Serializable
 data class UsageItem(val used: Int = 0, val limit: Int = 0)
 
 @Serializable

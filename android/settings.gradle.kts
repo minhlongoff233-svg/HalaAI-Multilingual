@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "HalaAI"
 include(":app")
+include(":admin")

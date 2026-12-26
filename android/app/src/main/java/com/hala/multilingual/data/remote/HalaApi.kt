@@ -21,6 +21,12 @@ interface HalaApi {
     @POST("v1/auth/login")
     suspend fun login(@Body body: LoginReq): AuthResponse
 
+    @POST("v1/auth/forgot")
+    suspend fun forgot(@Body body: ForgotReq): OkResp
+
+    @POST("v1/auth/reset")
+    suspend fun reset(@Body body: ResetReq): OkResp
+
     @GET("v1/me")
     suspend fun me(): MeResponse
 

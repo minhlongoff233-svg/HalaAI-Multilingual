@@ -4,6 +4,8 @@ import com.hala.multilingual.data.prefs.SettingsStore
 import com.hala.multilingual.data.remote.ApiClient
 import com.hala.multilingual.data.remote.ApiResult
 import com.hala.multilingual.data.remote.AuthResponse
+import com.hala.multilingual.data.remote.ForgotReq
+import com.hala.multilingual.data.remote.ResetReq
 import com.hala.multilingual.data.remote.LoginReq
 import com.hala.multilingual.data.remote.MeResponse
 import com.hala.multilingual.data.remote.RegisterReq
@@ -22,6 +24,11 @@ class AuthRepository(
 
     suspend fun login(email: String, password: String): ApiResult<UserDto> =
         finish(net.call { login(LoginReq(email.trim(), password)) })
+
+    suspend fun forgot(email: String) = net.call { forgot(ForgotReq(email.trim())) }
+
+    suspend fun reset(email: String, code: String, password: String) =
+        net.call { reset(ResetReq(email.trim(), code.trim(), password)) }
 
     private suspend fun finish(r: ApiResult<AuthResponse>): ApiResult<UserDto> = when (r) {
         is ApiResult.Ok -> {

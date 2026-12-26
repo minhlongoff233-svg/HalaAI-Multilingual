@@ -25,11 +25,12 @@ const val NO_SERVER = "NO_SERVER"
 const val BAD_SERVER = "BAD_SERVER"
 
 /** Thay máy chủ đích theo địa chỉ người dùng nhập trong Cài đặt (hỗ trợ tiền tố đường dẫn, ví dụ https://host/api). */
-class DynamicBaseUrlInterceptor(private val server: () -> String) : Interceptor {
+class DynamicBaseUrlInterceptor(private val server: () -> String, private val script: Interceptor) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val raw = server().trim()
         if (raw.isEmpty()) throw IOException(NO_SERVER)
         val base = raw.toHttpUrlOrNull() ?: throw IOException(BAD_SERVER)
+        if (base.host == SCRIPT_HOST) return script.intercept(chain)
         val req = chain.request()
         val url = req.url.newBuilder()
             .scheme(base.scheme)
@@ -45,14 +46,15 @@ class DynamicBaseUrlInterceptor(private val server: () -> String) : Interceptor 
 class AuthInterceptor(private val token: () -> String) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val t = token()
-        val req = if (t.isBlank()) chain.request() else chain.request().newBuilder().header("Authorization", "Bearer $t").build()
+        val google = chain.request().url.host.endsWith("google.com") || chain.request().url.host.endsWith("googleusercontent.com")
+        val req = if (t.isBlank() || google) chain.request() else chain.request().newBuilder().header("Authorization", "Bearer $t").build()
         return chain.proceed(req)
     }
 }
 
 class NetworkModule(json: Json, server: () -> String, token: () -> String) {
     private val client: OkHttpClient = OkHttpClient.Builder()
-        .addInterceptor(DynamicBaseUrlInterceptor(server))
+        .addInterceptor(DynamicBaseUrlInterceptor(server, ScriptBridgeInterceptor(server, token)))
         .addInterceptor(AuthInterceptor(token))
         .apply {
             if (BuildConfig.DEBUG) {

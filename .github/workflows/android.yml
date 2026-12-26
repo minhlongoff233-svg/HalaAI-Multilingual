@@ -101,6 +101,7 @@ jobs:
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/apk/release/*.apk
+            android/admin/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Tải báo cáo (lint, kiểm thử) lên
@@ -128,7 +129,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: test-${{ github.run_number }}
         run: |
-          cp apk/debug/*.apk HalaAI.apk
-          gh release create "$TAG" HalaAI.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+          cp "$(find apk -name app-debug.apk)" HalaAI.apk
+          cp "$(find apk -name admin-debug.apk)" HalaAI-QuanLy.apk
+          gh release create "$TAG" HalaAI.apk HalaAI-QuanLy.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "HALA AI bản chạy thử ${GITHUB_RUN_NUMBER}" \
             --notes "Tải HalaAI.apk về điện thoại Android 8.0 trở lên rồi cài. Đây là bản debug để chạy thử."
