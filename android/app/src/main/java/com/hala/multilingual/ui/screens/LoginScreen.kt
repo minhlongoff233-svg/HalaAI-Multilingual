@@ -133,7 +133,8 @@ fun LoginScreen() {
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var forgot by rememberSaveable { mutableStateOf(false) }
     var code by rememberSaveable { mutableStateOf("") }
-    val builtInServer = !BuildConfig.API_BASE_URL.contains("example.com")
+    val managed by c.managedServer.collectAsStateWithLifecycle()
+    val builtInServer = managed.isNotBlank() || !BuildConfig.API_BASE_URL.contains("example.com")
 
     Column(
         Modifier
@@ -237,7 +238,8 @@ fun LoginScreen() {
             NeonButton(
                 text = if (forgot) { if (code.isBlank()) "Gửi mã" else "Đặt mật khẩu mới" } else if (register) "Tạo tài khoản" else "Đăng nhập",
                 onClick = {
-                    if (forgot) vm.recover(email, code, password, server) else vm.submit(register, email, password, name, server)
+                    val target = managed.ifBlank { server.ifBlank { c.cfg.serverUrl } }
+                    if (forgot) vm.recover(email, code, password, target) else vm.submit(register, email, password, name, target)
                 },
                 modifier = Modifier.fillMaxWidth(),
                 loading = ui.busy,

@@ -2,11 +2,12 @@
 
 Ứng dụng Android học **15 ngôn ngữ** cùng **thỏ trắng giáo viên AI**, kèm máy chủ **FastAPI + PostgreSQL** giữ toàn bộ khoá API ở phía server. Học offline vẫn đầy đủ (bài học, từ điển, quiz, luyện phát âm); trò chuyện AI, giọng đọc nữ từ máy chủ và chấm phát âm cần máy chủ đã cấu hình.
 
-> **Tải bản chạy thử:** vào trang [Releases](../../releases/latest) và tải `HalaAI.apk` (Android 8.0 trở lên).
+> **Tải:** trang [Releases](../../releases) có `HalaAI.apk` (người học) và `HalaAI-QuanLy.apk` (quản trị), Android 8.0 trở lên.
 >
-> Trạng thái: APK đã build và qua kiểm thử đơn vị trên GitHub Actions, **chưa được chạy thử trên thiết bị thật**. Chế độ khách học offline không cần máy chủ; trò chuyện AI cần tự cài máy chủ và khoá AI. Phần «Đã kiểm chứng gì» bên dưới viết trước lần build này.
->
-> Giấy phép: [MIT](LICENSE). Mời mọi người học hỏi, nghiên cứu và cùng phát triển.
+> - Máy chủ miễn phí chạy bằng Google Apps Script: xem [docs/APPS_SCRIPT.md](docs/APPS_SCRIPT.md).
+> - App người học nhận địa chỉ máy chủ từ app quản lý và bắt buộc cập nhật khi có bản phát hành mới.
+> - Chế độ khách học offline không cần máy chủ. APK chưa được chạy thử trên thiết bị thật.
+> - Giấy phép [MIT](LICENSE). Mời mọi người học hỏi, nghiên cứu và cùng phát triển.
 
 ## Có gì trong gói này
 

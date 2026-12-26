@@ -1,6 +1,10 @@
 package com.hala.multilingual
 
 import android.app.Application
+import android.content.Context
+import com.hala.multilingual.data.remote.RemoteServer
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.net.URL
 import androidx.room.Room
 import com.hala.multilingual.data.content.ContentRepository
 import com.hala.multilingual.data.local.HalaDatabase
@@ -66,6 +70,21 @@ class AppContainer(val app: Application) {
     val stt = SpeechRecognizerManager(app)
 
     val recorder = AudioRecorder()
+
+    private val remotePrefs = app.getSharedPreferences("remote", Context.MODE_PRIVATE)
+
+    /** Địa chỉ do quản trị viên cấp; rỗng = chưa cấp, người dùng tự nhập. */
+    val managedServer = MutableStateFlow(remotePrefs.getString("server", "").orEmpty())
+
+    /** Tải địa chỉ mới nhất; mất mạng thì giữ địa chỉ đã lưu. */
+    suspend fun refreshServer() {
+        val url = withContext(Dispatchers.IO) {
+            runCatching { RemoteServer.parse(URL(RemoteServer.CONFIG_URL).readText()) }.getOrNull()
+        } ?: return
+        remotePrefs.edit().putString("server", url).apply()
+        managedServer.value = url
+        if (url != serverUrl) saveServerUrl(url)
+    }
 
     init {
         // Giọng nữ chất lượng cao từ máy chủ (Azure…) — chỉ dùng khi người dùng bật và máy chủ đã cấu hình TTS.

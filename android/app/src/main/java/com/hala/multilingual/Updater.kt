@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.Toast
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -20,13 +21,32 @@ import java.net.URL
 object Updater {
     private const val LATEST = "https://api.github.com/repos/minhlongoff233-svg/HalaAI-Multilingual/releases/latest"
 
-    suspend fun run(context: Context) {
+    /** apk != null: đang chạy bản cũ, bắt buộc cập nhật trước khi dùng tiếp. */
+    data class State(val apk: String? = null, val busy: Boolean = false, val error: String? = null)
+
+    val state = MutableStateFlow(State())
+
+    private fun prefs(context: Context) = context.getSharedPreferences("update", Context.MODE_PRIVATE)
+
+    /** Đã từng thấy bản mới thì vẫn chặn kể cả khi mất mạng, cho tới khi cài xong. */
+    suspend fun check(context: Context) {
+        if (state.value.busy) return
+        val p = prefs(context)
+        val found = withContext(Dispatchers.IO) { runCatching { latest() }.getOrNull() }
+        if (found != null) p.edit().putInt("version", found.first).putString("apk", found.second).apply()
+        val apk = p.getString("apk", null)?.takeIf { p.getInt("version", 0) > BuildConfig.VERSION_CODE }
+        val firstTime = apk != null && state.value.apk == null
+        state.value = state.value.copy(apk = apk)
+        if (apk != null && firstTime) download(context)
+    }
+
+    suspend fun download(context: Context) {
+        val url = state.value.apk ?: return
+        if (state.value.busy) return
         val app = context.applicationContext
-        // Không có mạng / repo riêng tư / chưa có bản phát hành thì bỏ qua, lần mở sau kiểm tra lại.
-        val url = withContext(Dispatchers.IO) { runCatching { newerApk() }.getOrNull() } ?: return
-        Toast.makeText(app, "Đang tải bản cập nhật HALA AI…", Toast.LENGTH_LONG).show()
+        state.value = State(url, busy = true)
         val ok = withContext(Dispatchers.IO) { runCatching { install(app, url) }.isSuccess }
-        if (!ok) Toast.makeText(app, "Chưa tải được bản cập nhật, sẽ thử lại lần sau.", Toast.LENGTH_LONG).show()
+        state.value = State(url, error = if (ok) null else "Chưa tải được bản mới. Kiểm tra mạng rồi bấm thử lại.")
     }
 
     private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -35,17 +55,17 @@ object Updater {
         setRequestProperty("User-Agent", "HalaAI")
     }
 
-    private fun newerApk(): String? {
+    private fun latest(): Pair<Int, String>? {
         val c = open(LATEST)
         try {
             val release = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             val version = release.getString("tag_name").removePrefix("test-").toInt()
-            if (version <= BuildConfig.VERSION_CODE) return null
             val assets = release.getJSONArray("assets")
-            return (0 until assets.length()).map { assets.getJSONObject(it) }
+            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .firstOrNull { it.getString("name") == "HalaAI.apk" }
                 ?.getString("browser_download_url")
                 ?.takeIf { it.startsWith("https://github.com/") }
+            return apk?.let { version to it }
         } finally {
             c.disconnect()
         }

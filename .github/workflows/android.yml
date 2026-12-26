@@ -1,9 +1,8 @@
 # Build APK bằng GitHub Actions.
 # Chạy khi có thay đổi trong android/ hoặc khi bấm "Run workflow" (có thể nhập địa chỉ máy chủ HTTPS đóng vào APK).
 #
-# Ký bản release (tuỳ chọn): thêm 4 secrets ANDROID_KEYSTORE_BASE64 (base64 của tệp .jks), ANDROID_KEYSTORE_PASSWORD,
-# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Không có secrets ⇒ APK release được ký bằng khoá debug (chỉ để thử,
-# không đưa lên Google Play).
+# Khoá ký: secrets ANDROID_KEYSTORE_BASE64 và ANDROID_KEYSTORE_PASSWORD (alias mặc định "hala").
+# Không có secrets thì bản phát hành là prerelease và app khách không tự cập nhật theo nó.
 # Địa chỉ máy chủ mặc định đóng vào APK: biến (Variables) HALA_API_BASE_URL của repo, hoặc ô nhập khi chạy thủ công.
 name: Android APK
 
@@ -35,6 +34,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
     defaults:
       run:
         working-directory: android
@@ -60,6 +61,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Chuẩn bị khoá ký release (chỉ khi có secrets)
+        id: key
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -74,7 +76,8 @@ jobs:
               echo "keyAlias=${KEY_ALIAS:-hala}"
               echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
             } > keystore.properties
-            echo "Đã tạo keystore.properties: bản release được ký bằng khoá của bạn."
+            echo "Đã tạo keystore.properties: ký bằng khoá của bạn."
+            echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "Không có secrets khoá ký: bản release được ký bằng khoá debug (chỉ để thử)."
           fi
@@ -129,9 +132,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: test-${{ github.run_number }}
+          SIGNED: ${{ needs.build.outputs.signed }}
         run: |
           cp "$(find apk -name app-debug.apk)" HalaAI.apk
           cp "$(find apk -name admin-debug.apk)" HalaAI-QuanLy.apk
-          gh release create "$TAG" HalaAI.apk HalaAI-QuanLy.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+          # App khách chỉ tự cập nhật theo "releases/latest"; bản chưa ký khoá cố định để prerelease để không ai bị ép cài.
+          if [ "$SIGNED" = "true" ]; then KIND=--latest; NOTE="Đã ký bằng khoá cố định."; else KIND=--prerelease; NOTE="CHƯA ký bằng khoá cố định: chỉ để thử."; fi
+          gh release create "$TAG" HalaAI.apk HalaAI-QuanLy.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" $KIND \
             --title "HALA AI bản chạy thử ${GITHUB_RUN_NUMBER}" \
-            --notes "Tải HalaAI.apk về điện thoại Android 8.0 trở lên rồi cài. Đây là bản debug để chạy thử."
+            --notes "Tải HalaAI.apk về điện thoại Android 8.0 trở lên rồi cài. HalaAI-QuanLy.apk dành cho quản trị viên. $NOTE"

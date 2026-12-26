@@ -1,5 +1,7 @@
 # HALA AI – Multilingual · BẢN BÀN GIAO TRẠNG THÁI
 
+> **Cập nhật 26/12/2026:** APK đã build trên GitHub Actions; có thêm máy chủ Apps Script, app quản lý, tự cập nhật. Chưa thử trên thiết bị thật hay trên Google thật. Phần dưới là ghi chú bàn giao cũ, có thể không còn đúng.
+
 > Cập nhật lần cuối: 2026-12-26 (xem mục 10 để biết trạng thái mới nhất). **Đọc tệp này là đủ để làm tiếp** (không cần đọc lại các tệp khác nếu không sửa chúng).
 > Người dùng chỉ nhắn «tiếp / làm tiếp / tiếp tục». Cập nhật tệp này sau mỗi bước lớn và trước khi hết giới hạn.
 
