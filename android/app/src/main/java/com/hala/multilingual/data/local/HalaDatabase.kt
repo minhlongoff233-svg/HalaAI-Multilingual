@@ -16,7 +16,7 @@ import androidx.room.RoomDatabase
         ChatMessageEntity::class,
     ],
     version = 1,
-    exportSchema = true,
+    exportSchema = false,
 )
 abstract class HalaDatabase : RoomDatabase() {
     abstract fun courses(): CourseDao
