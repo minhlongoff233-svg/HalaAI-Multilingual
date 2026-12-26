@@ -69,7 +69,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > release.jks
+            # Chép trên điện thoại dễ lẫn dấu cách/xuống dòng: bỏ đi trước khi giải mã.
+            if ! printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > release.jks 2>/dev/null ||
+               ! keytool -list -keystore release.jks -storepass "$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '[:space:]')" >/dev/null 2>&1; then
+              echo "::error::Secret khoá ký sai: ANDROID_KEYSTORE_BASE64 phải là chuỗi Secret 2, ANDROID_KEYSTORE_PASSWORD là Secret 1."
+              exit 1
+            fi
+            KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '[:space:]')"
             {
               echo "storeFile=release.jks"
               echo "storePassword=$KEYSTORE_PASSWORD"
