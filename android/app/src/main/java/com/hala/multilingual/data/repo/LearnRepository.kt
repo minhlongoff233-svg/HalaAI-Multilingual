@@ -277,6 +277,10 @@ class LearnRepository(
         withContext(Dispatchers.IO) { db.chat().clear(courseId) }
     }
 
+    suspend fun clearAllChat() {
+        withContext(Dispatchers.IO) { db.chat().clearAll() }
+    }
+
     suspend fun recentChat(courseId: Long, n: Int): List<ChatMessageEntity> =
         withContext(Dispatchers.IO) { db.chat().recent(courseId, n).reversed() }
 

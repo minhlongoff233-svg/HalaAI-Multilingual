@@ -54,6 +54,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.hala.multilingual.ui.ReportAiButton
 import com.hala.multilingual.AppContainer
 import com.hala.multilingual.data.local.ChatMessageEntity
 import com.hala.multilingual.data.local.CourseEntity
@@ -781,6 +782,7 @@ private fun BubbleView(b: Bubble, spaced: Boolean, onSpeak: (String, Boolean) ->
                         Text(b.tip, style = MaterialTheme.typography.bodySmall, color = HalaColors.Yellow)
                     }
                 }
+                ReportAiButton(b.text + "\n" + b.translation)
             }
         }
     }

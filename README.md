@@ -84,3 +84,6 @@ cd android
 ## Tài sản
 
 Ảnh thỏ gốc do bạn cung cấp (`docs/rabbit_source.png`) được xử lý thành các lớp hoạt hình bằng `tools/process_rabbit.py`. Mã nguồn phát hành theo [giấy phép MIT](LICENSE).
+
+## CH Play
+Xem [hướng dẫn đưa lên CH Play](docs/CHPLAY.md), [chính sách quyền riêng tư](docs/PRIVACY.md) và [xoá tài khoản](docs/DELETE_ACCOUNT.md).

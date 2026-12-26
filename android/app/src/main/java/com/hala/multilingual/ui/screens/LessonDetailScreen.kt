@@ -43,6 +43,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.hala.multilingual.ui.ReportAiButton
 import com.hala.multilingual.AppContainer
 import com.hala.multilingual.data.local.CourseEntity
 import com.hala.multilingual.data.local.ProgressEntity
@@ -274,6 +275,8 @@ fun LessonDetailScreen(nav: NavHostController, lessonId: String) {
                     NeonButton("Bắt đầu kiểm tra", { nav.navigate(Routes.quiz(lesson.id)) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Quiz)
                 }
             }
+
+            if (lesson.id.startsWith("ai-")) ReportAiButton("${lesson.id}: ${lesson.titleTarget}\n" + lesson.dialogue.joinToString("\n") { it.text })
 
             if (tab in 0..4) {
                 NeonButton(

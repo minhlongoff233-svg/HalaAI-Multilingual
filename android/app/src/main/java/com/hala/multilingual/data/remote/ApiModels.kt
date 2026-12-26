@@ -68,6 +68,12 @@ data class ForgotReq(val email: String)
 data class ResetReq(val email: String, val code: String, @SerialName("new_password") val newPassword: String)
 
 @Serializable
+data class DeleteReq(val password: String)
+
+@Serializable
+data class ReportReq(val text: String, val reason: String = "")
+
+@Serializable
 data class OkResp(val ok: Boolean = false)
 
 @Serializable

@@ -7,8 +7,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.hala.multilingual.ui.LocalContainer
 import com.hala.multilingual.ui.navigation.HalaNavHost
@@ -27,8 +25,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(LocalContainer provides container) {
                 HalaTheme {
-                    val update by Updater.state.collectAsStateWithLifecycle()
-                    if (update.apk == null) HalaNavHost() else UpdateGate(update)
+                    UpdateHost { HalaNavHost() }
                 }
             }
         }
@@ -37,7 +34,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         lifecycleScope.launch { (application as HalaApp).container.refreshServer() }
-        lifecycleScope.launch { Updater.check(this@MainActivity) }
+        lifecycleScope.launch { checkForUpdate(this@MainActivity) }
     }
 
     override fun onStop() {

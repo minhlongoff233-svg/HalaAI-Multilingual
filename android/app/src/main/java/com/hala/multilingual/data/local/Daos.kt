@@ -209,4 +209,7 @@ interface ChatDao {
 
     @Query("DELETE FROM chat_messages WHERE courseId = :courseId")
     suspend fun clear(courseId: Long)
+
+    @Query("DELETE FROM chat_messages")
+    suspend fun clearAll()
 }

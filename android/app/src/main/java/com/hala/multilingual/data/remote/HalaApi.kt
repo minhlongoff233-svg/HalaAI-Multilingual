@@ -27,6 +27,12 @@ interface HalaApi {
     @POST("v1/auth/reset")
     suspend fun reset(@Body body: ResetReq): OkResp
 
+    @POST("v1/auth/delete")
+    suspend fun deleteAccount(@Body body: DeleteReq): OkResp
+
+    @POST("v1/report")
+    suspend fun report(@Body body: ReportReq): OkResp
+
     @GET("v1/me")
     suspend fun me(): MeResponse
 

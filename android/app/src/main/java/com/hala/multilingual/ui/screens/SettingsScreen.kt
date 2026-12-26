@@ -61,6 +61,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.hala.multilingual.ui.DeleteAccountButton
+import com.hala.multilingual.ui.PrivacyPolicyLink
 import com.hala.multilingual.AppContainer
 import com.hala.multilingual.BuildConfig
 import com.hala.multilingual.data.local.CourseEntity
@@ -277,6 +279,7 @@ private fun AccountCard(vm: SettingsViewModel, s: AppSettings, ui: SettingsViewM
             }
             Spacer(Modifier.height(8.dp))
             NeonButton("Đăng xuất", { vm.logout() }, icon = Icons.AutoMirrored.Rounded.Logout, filled = false)
+            DeleteAccountButton()
         } else {
             Text(
                 if (s.guest) {
@@ -646,6 +649,7 @@ private fun AboutCard() {
     GlassCard(Modifier.fillMaxWidth()) {
         SectionTitle("Giới thiệu")
         Text("HALA AI – Multilingual", color = Color.White, style = MaterialTheme.typography.titleSmall)
+        PrivacyPolicyLink()
         Text(
             "Phiên bản ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             color = HalaColors.TextDim,
