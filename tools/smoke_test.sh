@@ -15,5 +15,7 @@ if grep -A20 "FATAL EXCEPTION" "smoke/$PKG.log" | grep -q "Process: $PKG"; then
   grep -A40 "FATAL EXCEPTION" "smoke/$PKG.log"; echo "::error::$PKG bị văng"; exit 1
 fi
 adb shell pidof "$PKG" >/dev/null || { echo "::error::$PKG không còn chạy"; exit 1; }
-grep -q "HALA" "smoke/$PKG.xml" || { echo "::error::Không thấy màn hình ứng dụng"; cat "smoke/$PKG.xml"; exit 1; }
+echo "Chữ trên màn hình:"; grep -o ' text="[^"]\+"' "smoke/$PKG.xml" | cut -d'"' -f2 || true
+# Màn hình đang hiện phải là của chính ứng dụng (không phải hộp thoại lỗi hay màn hình chính).
+grep -q "package=\"$PKG\"" "smoke/$PKG.xml" || { echo "::error::Không thấy màn hình của $PKG"; exit 1; }
 echo "$PKG mở được."
