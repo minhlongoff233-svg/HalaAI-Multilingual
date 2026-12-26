@@ -169,7 +169,7 @@ class ProgressViewModel(private val c: AppContainer) : ViewModel() {
             _sync.value = SyncState.Running
             val s = c.cfg
             _sync.value = when {
-                !c.hasServer -> SyncState.Done("Chưa nhập địa chỉ máy chủ (Cài đặt) nên dữ liệu chỉ nằm trên thiết bị này.", false)
+                !c.hasServer -> SyncState.Done("Máy chủ chưa được bật nên dữ liệu chỉ nằm trên thiết bị này.", false)
                 !s.loggedIn -> SyncState.Done("Cần đăng nhập tài khoản để đồng bộ. Chế độ khách chỉ lưu trên thiết bị.", false)
                 else -> when (val r = c.learn.pushSync()) {
                     is ApiResult.Ok -> {

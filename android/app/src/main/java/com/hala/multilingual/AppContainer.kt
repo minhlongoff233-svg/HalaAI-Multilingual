@@ -79,7 +79,13 @@ class AppContainer(val app: Application) {
     /** Tải địa chỉ mới nhất; mất mạng thì giữ địa chỉ đã lưu. */
     suspend fun refreshServer() {
         val url = withContext(Dispatchers.IO) {
-            runCatching { RemoteServer.parse(URL(RemoteServer.CONFIG_URL).readText()) }.getOrNull()
+            runCatching {
+                val connection = URL(RemoteServer.CONFIG_URL).openConnection().apply {
+                    connectTimeout = 10_000
+                    readTimeout = 10_000
+                }
+                RemoteServer.parse(connection.getInputStream().bufferedReader().use { it.readText() })
+            }.getOrNull()
         } ?: return
         remotePrefs.edit().putString("server", url).apply()
         managedServer.value = url

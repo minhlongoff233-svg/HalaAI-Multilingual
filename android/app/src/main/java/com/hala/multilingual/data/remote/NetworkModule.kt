@@ -106,9 +106,9 @@ class ApiClient(val api: HalaApi, private val json: Json) {
         ApiResult.Err("TIMEOUT", "Máy chủ phản hồi quá lâu. Hãy thử lại sau.")
     } catch (e: IOException) {
         when (e.message) {
-            NO_SERVER -> ApiResult.Err(NO_SERVER, "Chưa nhập địa chỉ máy chủ. Vào Cài đặt → Máy chủ AI để thiết lập.")
+            NO_SERVER -> ApiResult.Err(NO_SERVER, "Máy chủ chưa được quản trị viên bật. Hãy thử lại sau vài phút.")
             BAD_SERVER -> ApiResult.Err("BAD_URL", "Địa chỉ máy chủ không hợp lệ (ví dụ: https://api.ten-mien.com).")
-            else -> ApiResult.Err("NETWORK", "Không kết nối được máy chủ. Kiểm tra mạng và địa chỉ máy chủ trong Cài đặt.")
+            else -> ApiResult.Err("NETWORK", "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.")
         }
     } catch (e: IllegalArgumentException) {
         ApiResult.Err("BAD_URL", "Địa chỉ máy chủ không hợp lệ.")

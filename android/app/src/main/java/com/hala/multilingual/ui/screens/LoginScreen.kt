@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
@@ -40,16 +39,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.hala.multilingual.AppContainer
-import com.hala.multilingual.BuildConfig
 import com.hala.multilingual.data.remote.ApiResult
-import com.hala.multilingual.data.remote.ServerUrl
-import com.hala.multilingual.ui.LocalContainer
 import com.hala.multilingual.ui.components.GlassCard
-import com.hala.multilingual.ui.components.InfoBanner
 import com.hala.multilingual.ui.components.NeonButton
 import com.hala.multilingual.ui.components.RabbitState
 import com.hala.multilingual.ui.components.RabbitTeacher
-import com.hala.multilingual.ui.components.Tone
 import com.hala.multilingual.ui.halaFieldColors
 import com.hala.multilingual.ui.halaViewModel
 import com.hala.multilingual.ui.theme.HalaColors
@@ -64,20 +58,22 @@ class LoginViewModel(private val c: AppContainer) : ViewModel() {
     private val _ui = MutableStateFlow(Ui())
     val ui: StateFlow<Ui> = _ui.asStateFlow()
 
-    fun submit(register: Boolean, email: String, password: String, name: String, server: String) {
+    fun submit(register: Boolean, email: String, password: String, name: String) {
         if (_ui.value.busy) return
-        val url = ServerUrl.normalize(server)
-        val problem = ServerUrl.error(url, BuildConfig.DEBUG)
-            ?: if (url.isEmpty()) "Hãy nhập địa chỉ máy chủ AI để đăng nhập, hoặc chọn «Dùng thử không cần tài khoản»." else null
-            ?: if (!email.contains('@') || email.trim().length < 5) "Email không hợp lệ." else null
-            ?: if (password.length < 8) "Mật khẩu cần ít nhất 8 ký tự." else null
+        val problem = if (!email.contains('@') || email.trim().length < 5) {
+            "Email không hợp lệ."
+        } else if (password.length < 8) {
+            "Mật khẩu cần ít nhất 8 ký tự."
+        } else {
+            null
+        }
         if (problem != null) {
             _ui.value = Ui(error = problem)
             return
         }
         viewModelScope.launch {
             _ui.value = Ui(busy = true)
-            c.saveServerUrl(url)
+            if (!serverReady()) return@launch
             val r = if (register) c.auth.register(email, password, name) else c.auth.login(email, password)
             _ui.value = when (r) {
                 is ApiResult.Ok -> Ui()
@@ -87,20 +83,22 @@ class LoginViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     /** code rỗng = gửi mã qua email; có code = đặt mật khẩu mới. */
-    fun recover(email: String, code: String, password: String, server: String) {
+    fun recover(email: String, code: String, password: String) {
         if (_ui.value.busy) return
-        val url = ServerUrl.normalize(server)
-        val problem = ServerUrl.error(url, BuildConfig.DEBUG)
-            ?: if (url.isEmpty()) "Hãy nhập địa chỉ máy chủ." else null
-            ?: if (!email.contains('@')) "Email không hợp lệ." else null
-            ?: if (code.isNotBlank() && password.length < 8) "Mật khẩu mới cần ít nhất 8 ký tự." else null
+        val problem = if (!email.contains('@')) {
+            "Email không hợp lệ."
+        } else if (code.isNotBlank() && password.length < 8) {
+            "Mật khẩu mới cần ít nhất 8 ký tự."
+        } else {
+            null
+        }
         if (problem != null) {
             _ui.value = Ui(error = problem)
             return
         }
         viewModelScope.launch {
             _ui.value = Ui(busy = true)
-            c.saveServerUrl(url)
+            if (!serverReady()) return@launch
             val r = if (code.isBlank()) c.auth.forgot(email) else c.auth.reset(email, code, password)
             _ui.value = when (r) {
                 is ApiResult.Ok -> Ui(
@@ -115,26 +113,26 @@ class LoginViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    fun guest() {
-        viewModelScope.launch { c.auth.guest() }
+    /** Lấy địa chỉ do quản trị viên cấp trước khi gọi máy chủ. */
+    private suspend fun serverReady(): Boolean {
+        c.refreshServer()
+        if (c.hasServer) return true
+        _ui.value = Ui(error = "Máy chủ chưa được quản trị viên bật. Hãy thử lại sau vài phút.")
+        return false
     }
 }
 
 @Composable
 fun LoginScreen() {
-    val c = LocalContainer.current
     val vm = halaViewModel { LoginViewModel(it) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     var register by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf("") }
-    var server by rememberSaveable { mutableStateOf(c.cfg.serverUrl) }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var forgot by rememberSaveable { mutableStateOf(false) }
     var code by rememberSaveable { mutableStateOf("") }
-    val managed by c.managedServer.collectAsStateWithLifecycle()
-    val builtInServer = managed.isNotBlank() || !BuildConfig.API_BASE_URL.contains("example.com")
 
     Column(
         Modifier
@@ -213,19 +211,6 @@ fun LoginScreen() {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 )
             }
-            if (!builtInServer) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = server,
-                    onValueChange = { server = it },
-                    label = { Text("Máy chủ AI (ví dụ: https://api.ten-mien.com)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = halaFieldColors(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null, tint = HalaColors.TextDim) },
-                )
-            }
             if (ui.info != null) {
                 Spacer(Modifier.height(10.dp))
                 Text(ui.info.orEmpty(), color = HalaColors.Good, style = MaterialTheme.typography.bodyMedium)
@@ -237,10 +222,7 @@ fun LoginScreen() {
             Spacer(Modifier.height(14.dp))
             NeonButton(
                 text = if (forgot) { if (code.isBlank()) "Gửi mã" else "Đặt mật khẩu mới" } else if (register) "Tạo tài khoản" else "Đăng nhập",
-                onClick = {
-                    val target = managed.ifBlank { server.ifBlank { c.cfg.serverUrl } }
-                    if (forgot) vm.recover(email, code, password, target) else vm.submit(register, email, password, name, target)
-                },
+                onClick = { if (forgot) vm.recover(email, code, password) else vm.submit(register, email, password, name) },
                 modifier = Modifier.fillMaxWidth(),
                 loading = ui.busy,
             )
@@ -249,14 +231,6 @@ fun LoginScreen() {
         TextButton(onClick = { forgot = !forgot; register = false }) {
             Text(if (forgot) "Quay lại đăng nhập" else "Quên mật khẩu?", color = Color.White)
         }
-        TextButton(onClick = { vm.guest() }) {
-            Text("Dùng thử không cần tài khoản", color = Color.White)
-        }
-        InfoBanner(
-            "Chế độ khách học offline đầy đủ: bài học, từ điển, quiz, luyện phát âm. Trò chuyện AI, giọng nữ từ máy chủ " +
-                "và đồng bộ cần máy chủ HALA đã cấu hình và tài khoản. Khoá API của nhà cung cấp AI chỉ nằm trên máy chủ, không có trong ứng dụng.",
-            tone = Tone.Info,
-        )
         Spacer(Modifier.height(12.dp))
     }
 }

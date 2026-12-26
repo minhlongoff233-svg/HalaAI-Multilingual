@@ -68,7 +68,6 @@ import com.hala.multilingual.data.prefs.AppSettings
 import com.hala.multilingual.data.prefs.SettingsStore
 import com.hala.multilingual.data.remote.ApiResult
 import com.hala.multilingual.data.remote.MeResponse
-import com.hala.multilingual.data.remote.ServerUrl
 import com.hala.multilingual.domain.Languages
 import com.hala.multilingual.speech.TtsAvailability
 import com.hala.multilingual.speech.VoiceGender
@@ -164,29 +163,6 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    fun saveServer(raw: String) {
-        viewModelScope.launch {
-            val url = ServerUrl.normalize(raw)
-            val err = ServerUrl.error(url, BuildConfig.DEBUG)
-            if (err != null) {
-                _ui.update { it.copy(serverError = err) }
-                return@launch
-            }
-            c.saveServerUrl(url)
-            _ui.update { it.copy(serverError = null) }
-            note(
-                if (url.isEmpty()) {
-                    "Đã xoá địa chỉ máy chủ. Ứng dụng chạy offline với nội dung có sẵn trên thiết bị."
-                } else {
-                    "Đã lưu địa chỉ máy chủ. Đang kiểm tra kết nối…"
-                },
-                true,
-            )
-            refreshAi()
-            refreshMe()
-        }
-    }
-
     fun <T> put(key: Preferences.Key<T>, value: T) {
         c.appScope.launch { c.settings.put(key, value) }
     }
@@ -248,7 +224,7 @@ fun SettingsScreen(nav: NavHostController) {
                 InfoBanner(n, tone = if (ui.noteOk) Tone.Good else Tone.Warn, actionText = "Đóng", onAction = { vm.clearNote() })
             }
             AccountCard(vm, s, ui)
-            ServerCard(vm, s, ui)
+            ServerCard(vm, ui)
             VoiceCard(vm, s, ui, course?.targetLang ?: "en")
             SpeechCard(vm, s, ui)
             LearningCard(vm, s)
@@ -291,7 +267,7 @@ private fun AccountCard(vm: SettingsViewModel, s: AppSettings, ui: SettingsViewM
             Spacer(Modifier.height(8.dp))
             when (val me = ui.me) {
                 SettingsViewModel.MeState.Idle -> Text(
-                    if (s.serverUrl.isBlank()) "Chưa nhập địa chỉ máy chủ nên chưa xem được hạn mức sử dụng." else "",
+                    if (s.serverUrl.isBlank()) "Máy chủ chưa được bật nên chưa xem được hạn mức sử dụng." else "",
                     color = HalaColors.TextDim,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -353,33 +329,9 @@ private fun UsageList(me: MeResponse) {
 // ───────────────────────── Máy chủ AI ─────────────────────────
 
 @Composable
-private fun ServerCard(vm: SettingsViewModel, s: AppSettings, ui: SettingsViewModel.Ui) {
-    var url by remember(s.serverUrl) { mutableStateOf(s.serverUrl) }
-    val error = ui.serverError
+private fun ServerCard(vm: SettingsViewModel, ui: SettingsViewModel.Ui) {
     GlassCard(Modifier.fillMaxWidth()) {
         SectionTitle("Máy chủ AI")
-        Text(
-            "Nhập địa chỉ máy chủ HALA của bạn (HTTPS). Khoá API của OpenAI/Azure/… chỉ nằm trên máy chủ — ứng dụng này không chứa khoá nào. " +
-                "Đổi sang máy chủ khác thì cần đăng nhập lại.",
-            color = HalaColors.TextDim,
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text("Địa chỉ máy chủ") },
-            placeholder = { Text("https://api.ten-mien-cua-ban.com") },
-            isError = error != null,
-            supportingText = { if (error != null) Text(error, color = HalaColors.Bad) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-            colors = halaFieldColors(),
-        )
-        Spacer(Modifier.height(8.dp))
-        NeonButton("Lưu & kiểm tra kết nối", { vm.saveServer(url) }, icon = Icons.Rounded.Check, loading = ui.checking)
-        Spacer(Modifier.height(10.dp))
         AiStatusStrip(ui.ai, onRetry = { vm.refreshAi() })
     }
 }
@@ -402,7 +354,7 @@ private fun availabilityText(a: TtsAvailability?): String = when (a) {
 
 private fun serverReason(ai: AiState): String = when (ai) {
     AiState.Unknown -> "đang kiểm tra máy chủ…"
-    AiState.NoServer -> "chưa nhập địa chỉ máy chủ."
+    AiState.NoServer -> "máy chủ chưa được bật."
     is AiState.Offline -> "không kết nối được máy chủ."
     is AiState.Ready -> "máy chủ chưa cấu hình dịch vụ này."
 }
