@@ -2,12 +2,11 @@
 
 Ứng dụng Android học **15 ngôn ngữ** cùng **thỏ trắng giáo viên AI**, kèm máy chủ **FastAPI + PostgreSQL** giữ toàn bộ khoá API ở phía server. Học offline vẫn đầy đủ (bài học, từ điển, quiz, luyện phát âm); trò chuyện AI, giọng đọc nữ từ máy chủ và chấm phát âm cần máy chủ đã cấu hình.
 
-> **Đọc trước — trạng thái thật của gói này**
+> **Tải bản chạy thử:** vào trang [Releases](../../releases/latest) và tải `HalaAI.apk` (Android 8.0 trở lên).
 >
-> - **Chưa có APK dựng sẵn.** Môi trường tạo ra mã nguồn không có Android SDK và không có Internet nên không build được. Dự án Android Studio đã sẵn sàng: build theo [docs/BUILD_APK.md](docs/BUILD_APK.md) (Android Studio, dòng lệnh hoặc GitHub Actions).
-> - Mã Kotlin **chưa được biên dịch đầy đủ**, mới kiểm tra tĩnh (0 lỗi cú pháp, 0 import của dự án bị thiếu). Lần build đầu có thể lộ lỗi tương thích API thư viện; nếu vậy hãy gửi log để sửa.
-> - Backend: logic và lược đồ CSDL đã kiểm thử (bảng bên dưới). Phần FastAPI/SQLAlchemy/WebSocket **chưa chạy được** ở môi trường đó; CI (`.github/workflows/backend.yml`) sẽ chạy chúng, kể cả dựng cả stack Docker Compose.
-> - Chưa gọi thử nhà cung cấp AI thật (Anthropic, OpenAI, Azure Speech) và chưa chạy ứng dụng trên thiết bị thật.
+> Trạng thái: APK đã build và qua kiểm thử đơn vị trên GitHub Actions, **chưa được chạy thử trên thiết bị thật**. Chế độ khách học offline không cần máy chủ; trò chuyện AI cần tự cài máy chủ và khoá AI. Phần «Đã kiểm chứng gì» bên dưới viết trước lần build này.
+>
+> Giấy phép: [MIT](LICENSE). Mời mọi người học hỏi, nghiên cứu và cùng phát triển.
 
 ## Có gì trong gói này
 
@@ -83,4 +82,4 @@ cd android
 
 ## Tài sản
 
-Ảnh thỏ gốc do bạn cung cấp (`docs/rabbit_source.png`) được xử lý thành các lớp hoạt hình bằng `tools/process_rabbit.py`. Chưa chọn giấy phép mã nguồn; hãy thêm tệp `LICENSE` phù hợp trước khi phát hành công khai.
+Ảnh thỏ gốc do bạn cung cấp (`docs/rabbit_source.png`) được xử lý thành các lớp hoạt hình bằng `tools/process_rabbit.py`. Mã nguồn phát hành theo [giấy phép MIT](LICENSE).

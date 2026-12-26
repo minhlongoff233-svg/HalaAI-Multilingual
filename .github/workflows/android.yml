@@ -110,3 +110,25 @@ jobs:
           name: hala-ai-reports
           path: android/app/build/reports/
           if-no-files-found: ignore
+
+  release:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hala-ai-apk
+          path: apk
+
+      - name: Đăng APK lên trang Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: test-${{ github.run_number }}
+        run: |
+          cp apk/debug/*.apk HalaAI.apk
+          gh release create "$TAG" HalaAI.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "HALA AI bản chạy thử ${GITHUB_RUN_NUMBER}" \
+            --notes "Tải HalaAI.apk về điện thoại Android 8.0 trở lên rồi cài. Đây là bản debug để chạy thử."
