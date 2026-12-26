@@ -1,6 +1,6 @@
 # Cài máy chủ miễn phí (Google Apps Script)
 
-1. Mở https://script.google.com, chọn **Dự án mới** (nên dùng máy tính, hoặc trình duyệt điện thoại ở chế độ «Trang web cho máy tính»).
+1. Mở Google Sheet của bạn, chọn **Tiện ích mở rộng > Apps Script** (nên dùng máy tính, hoặc trình duyệt điện thoại ở chế độ «Trang web cho máy tính»).
 2. Xoá mã mẫu, dán toàn bộ [`apps-script/Code.gs`](../apps-script/Code.gs), bấm Lưu.
 3. Chọn hàm `setup`, bấm **Chạy**, cấp quyền (Sheets, gửi email, gọi mạng). Nhật ký hiện liên kết Google Sheet và **mật khẩu quản trị**.
 4. **Triển khai > Tuỳ chọn triển khai mới > Ứng dụng web**: Thực thi với tư cách **Tôi**, người có quyền truy cập **Bất kỳ ai**. Chép địa chỉ `.../exec`.

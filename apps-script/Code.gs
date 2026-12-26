@@ -23,12 +23,14 @@ function props_() { return PropertiesService.getScriptProperties(); }
 function setup() {
   var p = props_();
   if (!p.getProperty('SHEET_ID')) {
-    var ss = SpreadsheetApp.create('HalaAI - Dữ liệu người dùng');
-    var sh = ss.getSheets()[0];
-    sh.setName(SHEET_NAME);
-    sh.getRange(1, 1, sh.getMaxRows(), HEAD.length).setNumberFormat('@');
-    sh.appendRow(HEAD);
-    sh.setFrozenRows(1);
+    // Mở từ Sheet (Tiện ích mở rộng > Apps Script) thì dùng chính Sheet đó.
+    var ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create('HalaAI - Dữ liệu người dùng');
+    var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+    if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, sh.getMaxRows(), HEAD.length).setNumberFormat('@');
+      sh.appendRow(HEAD);
+      sh.setFrozenRows(1);
+    }
     p.setProperty('SHEET_ID', ss.getId());
   }
   if (!p.getProperty('SECRET')) p.setProperty('SECRET', Utilities.getUuid() + Utilities.getUuid());
