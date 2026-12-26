@@ -51,6 +51,8 @@ jobs:
 
       - name: Android SDK (cmdline-tools + chấp nhận giấy phép)
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Cài Android SDK Platform 36
         run: sdkmanager "platforms;android-36"
