@@ -153,7 +153,7 @@ class ContentRepository(
     )
 
     private fun DictEntity.toItem(): DictItem? =
-        runCatching { DictItem(lang, level, lessonId, json.decodeFromString<VocabDto>(this.json).toDomain()) }.getOrNull()
+        runCatching { DictItem(lang, level, lessonId, this@ContentRepository.json.decodeFromString<VocabDto>(this.json).toDomain()) }.getOrNull()
 
     private fun toEntity(l: LessonDto, source: String, version: Int) = LessonEntity(
         id = l.id,
