@@ -7,9 +7,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.lifecycleScope
 import com.hala.multilingual.ui.LocalContainer
 import com.hala.multilingual.ui.navigation.HalaNavHost
 import com.hala.multilingual.ui.theme.HalaTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -20,6 +22,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         val container = (application as HalaApp).container
+        if (savedInstanceState == null) lifecycleScope.launch { Updater.run(this@MainActivity) }
         setContent {
             CompositionLocalProvider(LocalContainer provides container) {
                 HalaTheme {

@@ -23,8 +23,9 @@ android {
         applicationId = "com.hala.multilingual"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        val build = (project.findProperty("hala.versionCode") as String?)?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.0.$build"
 
         val apiUrl = (project.findProperty("hala.apiBaseUrl") as String?) ?: "https://api.example.com/"
         buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
@@ -44,6 +45,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
             versionNameSuffix = "-debug"
         }
         release {
