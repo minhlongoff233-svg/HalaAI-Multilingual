@@ -1,0 +1,110 @@
+# Build APK bằng GitHub Actions.
+# Chạy khi có thay đổi trong android/ hoặc khi bấm "Run workflow" (có thể nhập địa chỉ máy chủ HTTPS đóng vào APK).
+#
+# Ký bản release (tuỳ chọn): thêm 4 secrets ANDROID_KEYSTORE_BASE64 (base64 của tệp .jks), ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Không có secrets ⇒ APK release được ký bằng khoá debug (chỉ để thử,
+# không đưa lên Google Play).
+# Địa chỉ máy chủ mặc định đóng vào APK: biến (Variables) HALA_API_BASE_URL của repo, hoặc ô nhập khi chạy thủ công.
+name: Android APK
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Địa chỉ máy chủ HTTPS đóng vào APK, ví dụ https://api.ten-mien.com/ (bỏ trống = giá trị trong gradle.properties)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kiểm tra gradle-wrapper.jar là bản chính thức của Gradle
+        uses: gradle/actions/wrapper-validation@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK (cmdline-tools + chấp nhận giấy phép)
+        uses: android-actions/setup-android@v3
+
+      - name: Cài Android SDK Platform 36
+        run: sdkmanager "platforms;android-36"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Chuẩn bị khoá ký release (chỉ khi có secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.jks
+            {
+              echo "storeFile=release.jks"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > keystore.properties
+            echo "Đã tạo keystore.properties: bản release được ký bằng khoá của bạn."
+          else
+            echo "Không có secrets khoá ký: bản release được ký bằng khoá debug (chỉ để thử)."
+          fi
+
+      - name: Kiểm thử đơn vị, build debug và release
+        env:
+          API_URL: ${{ inputs.api_base_url || vars.HALA_API_BASE_URL }}
+        run: |
+          chmod +x ./gradlew
+          if [ -n "$API_URL" ]; then
+            ./gradlew "-Phala.apiBaseUrl=$API_URL" testDebugUnitTest assembleDebug assembleRelease
+          else
+            ./gradlew testDebugUnitTest assembleDebug assembleRelease
+          fi
+
+      - name: Lint (chỉ để tham khảo, không chặn)
+        continue-on-error: true
+        run: ./gradlew lintDebug
+
+      - name: Tải APK lên
+        uses: actions/upload-artifact@v4
+        with:
+          name: hala-ai-apk
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Tải báo cáo (lint, kiểm thử) lên
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hala-ai-reports
+          path: android/app/build/reports/
+          if-no-files-found: ignore

@@ -1,0 +1,321 @@
+"""Gói khởi đầu: fr de es it pt id ru th ar hi vi. Mỗi ngôn ngữ 2 bài A0 (chào hỏi, số đếm). Thêm bài mới: tạo data_*.py riêng hoặc dùng AI sinh bài trên máy chủ."""
+from authoring import lesson, V, S, D, G
+
+N, VB, PH, INT, NUM, ADV = "danh từ", "động từ", "cụm từ", "thán từ", "số từ", "trạng từ"
+
+
+def v(w, rd, pos, gloss, ex, exg, exr=""):
+    return V(w, rd, pos, gloss, (ex, exr, exg))
+
+
+def s(t, g, r=""):
+    return S(t, r, g)
+
+
+def d(sp, t, g, r=""):
+    return D(sp, t, r, g)
+
+
+def gr(title, body, t, x, r=""):
+    return G(title, body, [(t, r, x)])
+
+
+def L(lang, n, topic, title, summary, vocab, sents, dlg, gram, gl="vi"):
+    return lesson(f"{lang}-a0-{n:02d}", "A0", n, topic, title, summary, vocab, sents, dlg, gram, gloss_lang=gl)
+
+
+GREET_SUM = "Chào hỏi, tạm biệt, cảm ơn và xin lỗi."
+NUM_SUM = "Số 1–10, hỏi tuổi và số lượng."
+
+PACKS = {}
+
+PACKS["fr"] = [
+    L("fr", 1, "greetings", ("Les salutations", "Chào hỏi"), GREET_SUM,
+      [v("bonjour", "/bɔ̃.ʒuʁ/", INT, "xin chào (ban ngày)", "Bonjour, je m'appelle Lan.", "Xin chào, tôi tên là Lan."),
+       v("au revoir", "/o ʁə.vwaʁ/", PH, "tạm biệt", "Au revoir, à demain!", "Tạm biệt, hẹn mai gặp!"),
+       v("merci", "/mɛʁ.si/", INT, "cảm ơn", "Merci beaucoup, madame.", "Cảm ơn nhiều, thưa bà."),
+       v("s'il vous plaît", "/sil vu plɛ/", PH, "làm ơn", "Un café, s'il vous plaît.", "Làm ơn cho một ly cà phê."),
+       v("pardon", "/paʁ.dɔ̃/", INT, "xin lỗi", "Pardon, je suis en retard.", "Xin lỗi, tôi đến muộn."),
+       v("enchanté", "/ɑ̃.ʃɑ̃.te/", INT, "rất vui được gặp", "Enchanté, Tom.", "Rất vui được gặp bạn, Tom.")],
+      [s("Comment allez-vous?", "Bạn khỏe không? (trang trọng)"), s("Je vais bien, merci.", "Tôi khỏe, cảm ơn."), s("À demain!", "Hẹn mai gặp!")],
+      [d("A", "Bonjour! Je m'appelle Lan.", "Xin chào! Tôi tên là Lan."),
+       d("B", "Bonjour Lan, enchanté. Comment allez-vous?", "Chào Lan, rất vui được gặp. Bạn khỏe không?"),
+       d("A", "Je vais bien, merci. Et vous?", "Tôi khỏe, cảm ơn. Còn bạn?"),
+       d("B", "Très bien. Au revoir!", "Rất tốt. Tạm biệt!")],
+      [gr("Tu và vous", "Dùng vous khi trang trọng hoặc nói với nhiều người; dùng tu khi thân mật (bạn bè, người nhà).", "Comment vas-tu?", "Bạn khỏe không? (thân mật)")]),
+    L("fr", 2, "numbers", ("Les nombres", "Số đếm"), NUM_SUM,
+      [v("un", "/œ̃/", NUM, "một", "J'ai un frère.", "Tôi có một người anh trai."),
+       v("deux", "/dø/", NUM, "hai", "J'ai deux chats.", "Tôi có hai con mèo."),
+       v("trois", "/tʁwa/", NUM, "ba", "Il y a trois livres sur la table.", "Có ba quyển sách trên bàn."),
+       v("cinq", "/sɛ̃k/", NUM, "năm", "J'ai cinq euros.", "Tôi có năm euro."),
+       v("dix", "/dis/", NUM, "mười", "Ça coûte dix euros.", "Cái này giá mười euro."),
+       v("combien", "/kɔ̃.bjɛ̃/", ADV, "bao nhiêu", "Combien ça coûte?", "Cái này giá bao nhiêu?")],
+      [s("J'ai dix ans.", "Tôi mười tuổi."), s("Combien de livres as-tu?", "Bạn có bao nhiêu quyển sách?"), s("J'ai trois livres.", "Tôi có ba quyển sách.")],
+      [d("A", "Quel âge as-tu?", "Bạn bao nhiêu tuổi?"), d("B", "J'ai dix ans. Et toi?", "Tôi mười tuổi. Còn bạn?"),
+       d("A", "J'ai onze ans. Combien de frères as-tu?", "Tôi mười một tuổi. Bạn có bao nhiêu anh em trai?"), d("B", "J'ai deux frères.", "Tôi có hai anh em trai.")],
+      [gr("Nói tuổi bằng avoir", "Tiếng Pháp nói «có» tuổi: J'ai dix ans (không dùng être).", "Elle a cinq ans.", "Cô bé năm tuổi.")]),
+]
+
+PACKS["de"] = [
+    L("de", 1, "greetings", ("Begrüßungen", "Chào hỏi"), GREET_SUM,
+      [v("Hallo", "/ˈhaloː/", INT, "xin chào", "Hallo, ich heiße Lan.", "Xin chào, tôi tên là Lan."),
+       v("Auf Wiedersehen", "/aʊf ˈviːdɐˌzeːən/", PH, "tạm biệt", "Auf Wiedersehen, bis morgen!", "Tạm biệt, hẹn mai gặp!"),
+       v("Danke", "/ˈdaŋkə/", INT, "cảm ơn", "Danke schön, Herr Müller.", "Cảm ơn ông Müller."),
+       v("Bitte", "/ˈbɪtə/", INT, "làm ơn; không có gì", "Einen Kaffee, bitte.", "Làm ơn cho một ly cà phê."),
+       v("Entschuldigung", "/ɛntˈʃʊldɪɡʊŋ/", INT, "xin lỗi", "Entschuldigung, ich bin zu spät.", "Xin lỗi, tôi đến muộn."),
+       v("Guten Morgen", "/ˈɡuːtn̩ ˈmɔʁɡn̩/", PH, "chào buổi sáng", "Guten Morgen, Frau Schmidt!", "Chào buổi sáng, bà Schmidt!")],
+      [s("Wie geht es Ihnen?", "Bạn khỏe không? (trang trọng)"), s("Mir geht es gut, danke.", "Tôi khỏe, cảm ơn."), s("Bis morgen!", "Hẹn mai gặp!")],
+      [d("A", "Guten Morgen! Ich heiße Lan.", "Chào buổi sáng! Tôi tên là Lan."),
+       d("B", "Hallo, Lan! Ich bin Tom. Wie geht es dir?", "Chào Lan! Tôi là Tom. Bạn khỏe không?"),
+       d("A", "Mir geht es gut, danke. Und dir?", "Tôi khỏe, cảm ơn. Còn bạn?"),
+       d("B", "Auch gut. Auf Wiedersehen!", "Cũng khỏe. Tạm biệt!")],
+      [gr("du và Sie", "du dùng với bạn bè, người thân; Sie (viết hoa) dùng khi trang trọng.", "Wie geht es dir?", "Bạn khỏe không? (thân mật)")]),
+    L("de", 2, "numbers", ("Die Zahlen", "Số đếm"), NUM_SUM,
+      [v("eins", "/aɪns/", NUM, "một", "Ja, ich habe eins.", "Vâng, tôi có một cái."),
+       v("zwei", "/tsvaɪ/", NUM, "hai", "Ich habe zwei Katzen.", "Tôi có hai con mèo."),
+       v("drei", "/draɪ/", NUM, "ba", "Sie ist drei Jahre alt.", "Bé gái ba tuổi."),
+       v("fünf", "/fʏnf/", NUM, "năm", "Gib mir bitte fünf Äpfel.", "Làm ơn cho tôi năm quả táo."),
+       v("zehn", "/tseːn/", NUM, "mười", "Das kostet zehn Euro.", "Cái này giá mười euro."),
+       v("wie viele", "/viː ˈfiːlə/", PH, "bao nhiêu (đếm được)", "Wie viele Bücher hast du?", "Bạn có bao nhiêu quyển sách?")],
+      [s("Ich bin zehn Jahre alt.", "Tôi mười tuổi."), s("Wie alt bist du?", "Bạn bao nhiêu tuổi?"), s("Ich habe drei Bücher.", "Tôi có ba quyển sách.")],
+      [d("A", "Wie alt bist du?", "Bạn bao nhiêu tuổi?"), d("B", "Ich bin zehn. Und du?", "Tôi mười tuổi. Còn bạn?"),
+       d("A", "Ich bin elf. Wie viele Brüder hast du?", "Tôi mười một tuổi. Bạn có bao nhiêu anh em trai?"), d("B", "Ich habe zwei Brüder.", "Tôi có hai anh em trai.")],
+      [gr("Hỏi tuổi", "Wie alt bist du? trả lời Ich bin + số (+ Jahre alt).", "Ich bin zehn Jahre alt.", "Tôi mười tuổi.")]),
+]
+
+PACKS["es"] = [
+    L("es", 1, "greetings", ("Los saludos", "Chào hỏi"), GREET_SUM,
+      [v("hola", "/ˈola/", INT, "xin chào", "Hola, me llamo Lan.", "Xin chào, tôi tên là Lan."),
+       v("adiós", "/aˈðjos/", INT, "tạm biệt", "Adiós, hasta mañana.", "Tạm biệt, hẹn mai gặp."),
+       v("gracias", "/ˈɡɾaθjas/", INT, "cảm ơn", "Muchas gracias, señora.", "Cảm ơn nhiều, thưa bà."),
+       v("por favor", "/poɾ faˈβoɾ/", PH, "làm ơn", "Un café, por favor.", "Làm ơn cho một ly cà phê."),
+       v("perdón", "/peɾˈðon/", INT, "xin lỗi", "Perdón, llego tarde.", "Xin lỗi, tôi đến muộn."),
+       v("mucho gusto", "/ˈmutʃo ˈɡusto/", PH, "rất vui được gặp", "Mucho gusto, Tom.", "Rất vui được gặp bạn, Tom.")],
+      [s("¿Cómo estás?", "Bạn khỏe không?"), s("Estoy bien, gracias.", "Tôi khỏe, cảm ơn."), s("¡Hasta mañana!", "Hẹn mai gặp!")],
+      [d("A", "¡Hola! Me llamo Lan.", "Xin chào! Tôi tên là Lan."), d("B", "Hola, Lan. Mucho gusto. ¿Cómo estás?", "Chào Lan. Rất vui được gặp. Bạn khỏe không?"),
+       d("A", "Estoy bien, gracias. ¿Y tú?", "Tôi khỏe, cảm ơn. Còn bạn?"), d("B", "Muy bien. ¡Adiós!", "Rất tốt. Tạm biệt!")],
+      [gr("tú và usted", "tú dùng với bạn bè, người thân; usted trang trọng.", "¿Cómo está usted?", "Ông/bà khỏe không? (trang trọng)")]),
+    L("es", 2, "numbers", ("Los números", "Số đếm"), NUM_SUM,
+      [v("uno", "/ˈuno/", NUM, "một", "Tengo solo uno.", "Tôi chỉ có một cái."),
+       v("dos", "/dos/", NUM, "hai", "Tengo dos gatos.", "Tôi có hai con mèo."),
+       v("tres", "/tɾes/", NUM, "ba", "Ella tiene tres años.", "Cô bé ba tuổi."),
+       v("cinco", "/ˈθiŋko/", NUM, "năm", "Quiero cinco manzanas.", "Tôi muốn năm quả táo."),
+       v("diez", "/djeθ/", NUM, "mười", "Cuesta diez euros.", "Cái này giá mười euro."),
+       v("cuántos", "/ˈkwantos/", ADV, "bao nhiêu (đếm được)", "¿Cuántos libros tienes?", "Bạn có bao nhiêu quyển sách?")],
+      [s("Tengo diez años.", "Tôi mười tuổi."), s("¿Cuántos años tienes?", "Bạn bao nhiêu tuổi?"), s("Tengo tres libros.", "Tôi có ba quyển sách.")],
+      [d("A", "¿Cuántos años tienes?", "Bạn bao nhiêu tuổi?"), d("B", "Tengo diez años. ¿Y tú?", "Tôi mười tuổi. Còn bạn?"),
+       d("A", "Tengo once. ¿Cuántos hermanos tienes?", "Tôi mười một. Bạn có mấy anh chị em?"), d("B", "Tengo dos hermanos.", "Tôi có hai anh em.")],
+      [gr("Tuổi dùng tener", "Tiếng Tây Ban Nha nói «có» tuổi: Tengo diez años (không dùng ser).", "Ella tiene cinco años.", "Cô bé năm tuổi.")]),
+]
+
+PACKS["it"] = [
+    L("it", 1, "greetings", ("I saluti", "Chào hỏi"), GREET_SUM,
+      [v("ciao", "/ˈtʃao/", INT, "chào (thân mật)", "Ciao, mi chiamo Lan.", "Chào, tôi tên là Lan."),
+       v("arrivederci", "/arriveˈdertʃi/", INT, "tạm biệt", "Arrivederci, a domani!", "Tạm biệt, hẹn mai gặp!"),
+       v("grazie", "/ˈɡrattsje/", INT, "cảm ơn", "Grazie mille, signora.", "Cảm ơn nhiều, thưa bà."),
+       v("per favore", "/per faˈvore/", PH, "làm ơn", "Un caffè, per favore.", "Làm ơn cho một ly cà phê."),
+       v("scusi", "/ˈskuzi/", INT, "xin lỗi (trang trọng)", "Scusi, sono in ritardo.", "Xin lỗi, tôi đến muộn."),
+       v("piacere", "/pjaˈtʃere/", INT, "rất vui được gặp", "Piacere, Tom.", "Rất vui được gặp bạn, Tom.")],
+      [s("Come stai?", "Bạn khỏe không?"), s("Sto bene, grazie.", "Tôi khỏe, cảm ơn."), s("A domani!", "Hẹn mai gặp!")],
+      [d("A", "Ciao! Mi chiamo Lan.", "Chào! Tôi tên là Lan."), d("B", "Ciao, Lan. Piacere! Come stai?", "Chào Lan. Rất vui được gặp! Bạn khỏe không?"),
+       d("A", "Sto bene, grazie. E tu?", "Tôi khỏe, cảm ơn. Còn bạn?"), d("B", "Molto bene. Arrivederci!", "Rất tốt. Tạm biệt!")],
+      [gr("tu và Lei", "tu thân mật, Lei trang trọng: Come stai? (tu) / Come sta? (Lei).", "Come sta, signora?", "Bà khỏe không? (trang trọng)")]),
+    L("it", 2, "numbers", ("I numeri", "Số đếm"), NUM_SUM,
+      [v("uno", "/ˈuno/", NUM, "một", "Ho solo uno.", "Tôi chỉ có một cái."),
+       v("due", "/ˈdue/", NUM, "hai", "Ho due gatti.", "Tôi có hai con mèo."),
+       v("tre", "/tre/", NUM, "ba", "Ha tre anni.", "Bé ba tuổi."),
+       v("cinque", "/ˈtʃinkwe/", NUM, "năm", "Voglio cinque mele.", "Tôi muốn năm quả táo."),
+       v("dieci", "/ˈdjɛtʃi/", NUM, "mười", "Costa dieci euro.", "Cái này giá mười euro."),
+       v("quanti", "/ˈkwanti/", ADV, "bao nhiêu (đếm được)", "Quanti libri hai?", "Bạn có bao nhiêu quyển sách?")],
+      [s("Ho dieci anni.", "Tôi mười tuổi."), s("Quanti anni hai?", "Bạn bao nhiêu tuổi?"), s("Ho tre libri.", "Tôi có ba quyển sách.")],
+      [d("A", "Quanti anni hai?", "Bạn bao nhiêu tuổi?"), d("B", "Ho dieci anni. E tu?", "Tôi mười tuổi. Còn bạn?"),
+       d("A", "Ho undici anni. Quanti fratelli hai?", "Tôi mười một tuổi. Bạn có mấy anh em trai?"), d("B", "Ho due fratelli.", "Tôi có hai anh em trai.")],
+      [gr("Tuổi dùng avere", "Tiếng Ý nói «có» tuổi: Ho dieci anni (không dùng essere).", "Lei ha cinque anni.", "Cô bé năm tuổi.")]),
+]
+
+PACKS["pt"] = [
+    L("pt", 1, "greetings", ("As saudações", "Chào hỏi"), GREET_SUM,
+      [v("olá", "/oˈla/", INT, "xin chào", "Olá, meu nome é Lan.", "Xin chào, tên tôi là Lan."),
+       v("tchau", "/ˈtʃaw/", INT, "tạm biệt", "Tchau, até amanhã!", "Tạm biệt, hẹn mai gặp!"),
+       v("obrigado", "/obriˈɡadu/", INT, "cảm ơn (nam nói)", "Muito obrigado, senhora.", "Cảm ơn nhiều, thưa bà."),
+       v("por favor", "/poɾ faˈvoɾ/", PH, "làm ơn", "Um café, por favor.", "Làm ơn cho một ly cà phê."),
+       v("desculpe", "/dʒisˈkuwpi/", INT, "xin lỗi", "Desculpe, estou atrasado.", "Xin lỗi, tôi đến muộn."),
+       v("prazer", "/pɾaˈzeɾ/", INT, "rất vui được gặp", "Prazer, Tom.", "Rất vui được gặp bạn, Tom.")],
+      [s("Como você está?", "Bạn khỏe không?"), s("Estou bem, obrigado.", "Tôi khỏe, cảm ơn."), s("Até amanhã!", "Hẹn mai gặp!")],
+      [d("A", "Olá! Meu nome é Lan.", "Xin chào! Tên tôi là Lan."), d("B", "Olá, Lan. Prazer! Como você está?", "Chào Lan. Rất vui được gặp! Bạn khỏe không?"),
+       d("A", "Estou bem, obrigada. E você?", "Tôi khỏe, cảm ơn. Còn bạn?"), d("B", "Muito bem. Tchau!", "Rất tốt. Tạm biệt!")],
+      [gr("obrigado và obrigada", "Nam nói obrigado, nữ nói obrigada (theo giới tính người nói).", "Muito obrigada!", "Cảm ơn nhiều! (nữ nói)")]),
+    L("pt", 2, "numbers", ("Os números", "Số đếm"), NUM_SUM,
+      [v("um", "/ũ/", NUM, "một", "Eu tenho só um.", "Tôi chỉ có một cái."),
+       v("dois", "/dojs/", NUM, "hai", "Eu tenho dois gatos.", "Tôi có hai con mèo."),
+       v("três", "/tɾes/", NUM, "ba", "Ela tem três anos.", "Cô bé ba tuổi."),
+       v("cinco", "/ˈsĩku/", NUM, "năm", "Quero cinco maçãs.", "Tôi muốn năm quả táo."),
+       v("dez", "/dɛs/", NUM, "mười", "Custa dez reais.", "Cái này giá mười real."),
+       v("quantos", "/ˈkwɐ̃tus/", ADV, "bao nhiêu (đếm được)", "Quantos livros você tem?", "Bạn có bao nhiêu quyển sách?")],
+      [s("Eu tenho dez anos.", "Tôi mười tuổi."), s("Quantos anos você tem?", "Bạn bao nhiêu tuổi?"), s("Eu tenho três livros.", "Tôi có ba quyển sách.")],
+      [d("A", "Quantos anos você tem?", "Bạn bao nhiêu tuổi?"), d("B", "Tenho dez anos. E você?", "Tôi mười tuổi. Còn bạn?"),
+       d("A", "Tenho onze. Quantos irmãos você tem?", "Tôi mười một. Bạn có mấy anh em?"), d("B", "Tenho dois irmãos.", "Tôi có hai anh em.")],
+      [gr("Tuổi dùng ter", "Tiếng Bồ Đào Nha nói «có» tuổi: Eu tenho dez anos (không dùng ser).", "Ela tem cinco anos.", "Cô bé năm tuổi.")]),
+]
+
+PACKS["id"] = [
+    L("id", 1, "greetings", ("Salam", "Chào hỏi"), GREET_SUM,
+      [v("halo", "/ˈhalo/", INT, "xin chào", "Halo, nama saya Lan.", "Xin chào, tên tôi là Lan."),
+       v("selamat tinggal", "/səˈlamat ˈtiŋɡal/", PH, "tạm biệt (người đi nói với người ở)", "Selamat tinggal, sampai besok!", "Tạm biệt, hẹn mai gặp!"),
+       v("terima kasih", "/təˈrima ˈkasih/", PH, "cảm ơn", "Terima kasih banyak, Bu.", "Cảm ơn nhiều ạ."),
+       v("tolong", "/ˈtoloŋ/", ADV, "làm ơn, xin giúp", "Tolong bantu saya.", "Làm ơn giúp tôi."),
+       v("maaf", "/ˈmaʔaf/", INT, "xin lỗi", "Maaf, saya terlambat.", "Xin lỗi, tôi đến muộn."),
+       v("selamat pagi", "/səˈlamat ˈpaɡi/", PH, "chào buổi sáng", "Selamat pagi, Pak Budi!", "Chào buổi sáng, ông Budi!")],
+      [s("Apa kabar?", "Bạn khỏe không?"), s("Kabar baik, terima kasih.", "Tôi khỏe, cảm ơn."), s("Sampai besok!", "Hẹn mai gặp!")],
+      [d("A", "Selamat pagi! Nama saya Lan.", "Chào buổi sáng! Tên tôi là Lan."), d("B", "Selamat pagi, Lan. Saya Budi. Apa kabar?", "Chào buổi sáng Lan. Tôi là Budi. Bạn khỏe không?"),
+       d("A", "Baik, terima kasih. Dan kamu?", "Khỏe, cảm ơn. Còn bạn?"), d("B", "Baik juga. Sampai jumpa!", "Cũng khỏe. Hẹn gặp lại!")],
+      [gr("Không chia động từ", "Tiếng Indonesia không chia động từ theo ngôi hay thì; ngữ cảnh và trạng từ chỉ thời gian quyết định nghĩa.", "Saya makan nasi.", "Tôi ăn cơm.")]),
+    L("id", 2, "numbers", ("Angka", "Số đếm"), NUM_SUM,
+      [v("satu", "/ˈsatu/", NUM, "một", "Saya punya satu kakak.", "Tôi có một người anh/chị."),
+       v("dua", "/ˈdua/", NUM, "hai", "Saya punya dua kucing.", "Tôi có hai con mèo."),
+       v("tiga", "/ˈtiɡa/", NUM, "ba", "Dia berumur tiga tahun.", "Bé ba tuổi."),
+       v("lima", "/ˈlima/", NUM, "năm", "Saya mau lima apel.", "Tôi muốn năm quả táo."),
+       v("sepuluh", "/səˈpuluh/", NUM, "mười", "Harganya sepuluh ribu rupiah.", "Giá mười nghìn rupiah."),
+       v("berapa", "/bəˈrapa/", ADV, "bao nhiêu", "Berapa umur kamu?", "Bạn bao nhiêu tuổi?")],
+      [s("Umur saya sepuluh tahun.", "Tôi mười tuổi."), s("Berapa umur kamu?", "Bạn bao nhiêu tuổi?"), s("Saya punya tiga buku.", "Tôi có ba quyển sách.")],
+      [d("A", "Berapa umur kamu?", "Bạn bao nhiêu tuổi?"), d("B", "Umur saya sepuluh tahun. Kamu?", "Tôi mười tuổi. Còn bạn?"),
+       d("A", "Saya sebelas tahun. Berapa saudara kamu?", "Tôi mười một tuổi. Bạn có mấy anh chị em?"), d("B", "Saya punya dua saudara.", "Tôi có hai anh chị em.")],
+      [gr("Hỏi số lượng với berapa", "Berapa + danh từ? Danh từ không cần thêm dạng số nhiều.", "Berapa harganya?", "Giá bao nhiêu?")]),
+]
+
+PACKS["ru"] = [
+    L("ru", 1, "greetings", ("Приветствия", "Chào hỏi"), GREET_SUM,
+      [v("Привет", "privet", INT, "chào (thân mật)", "Привет, меня зовут Лан.", "Chào, tôi tên là Lan.", "privet, menya zovut lan."),
+       v("До свидания", "do svidaniya", PH, "tạm biệt", "До свидания, до завтра!", "Tạm biệt, hẹn mai gặp!", "do svidaniya, do zavtra!"),
+       v("Спасибо", "spasibo", INT, "cảm ơn", "Большое спасибо, Анна.", "Cảm ơn nhiều, Anna.", "bolshoye spasibo, anna."),
+       v("Пожалуйста", "pozhaluysta", INT, "làm ơn; không có gì", "Кофе, пожалуйста.", "Làm ơn cho một ly cà phê.", "kofe, pozhaluysta."),
+       v("Извините", "izvinite", INT, "xin lỗi", "Извините, я опоздал.", "Xin lỗi, tôi đến muộn.", "izvinite, ya opozdal."),
+       v("Здравствуйте", "zdravstvuyte", INT, "xin chào (trang trọng)", "Здравствуйте, Иван Петрович!", "Xin chào, ông Ivan Petrovich!", "zdravstvuyte, ivan petrovich!")],
+      [s("Как дела?", "Bạn khỏe không?", "kak dela?"), s("Хорошо, спасибо.", "Tốt, cảm ơn.", "khorosho, spasibo."), s("До завтра!", "Hẹn mai gặp!", "do zavtra!")],
+      [d("A", "Здравствуйте! Меня зовут Лан.", "Xin chào! Tôi tên là Lan.", "zdravstvuyte! menya zovut lan."),
+       d("B", "Здравствуйте, Лан. Меня зовут Иван. Как дела?", "Chào Lan. Tôi là Ivan. Bạn khỏe không?", "zdravstvuyte, lan. menya zovut ivan. kak dela?"),
+       d("A", "Хорошо, спасибо. А у вас?", "Tốt, cảm ơn. Còn bạn?", "khorosho, spasibo. a u vas?"),
+       d("B", "Тоже хорошо. До свидания!", "Cũng tốt. Tạm biệt!", "tozhe khorosho. do svidaniya!")],
+      [gr("ты và вы", "ты dùng với bạn bè, người thân; вы dùng khi trang trọng hoặc nói với nhiều người.", "Как вы?", "Bạn khỏe không? (trang trọng)", "kak vy?")]),
+    L("ru", 2, "numbers", ("Числа", "Số đếm"), NUM_SUM,
+      [v("один", "odin", NUM, "một", "У меня один брат.", "Tôi có một người anh trai.", "u menya odin brat."),
+       v("два", "dva", NUM, "hai", "У меня два кота.", "Tôi có hai con mèo.", "u menya dva kota."),
+       v("три", "tri", NUM, "ba", "Ей три года.", "Cô bé ba tuổi.", "yey tri goda."),
+       v("пять", "pyat", NUM, "năm", "Мне нужно пять яблок.", "Tôi cần năm quả táo.", "mne nuzhno pyat yablok."),
+       v("десять", "desyat", NUM, "mười", "Это стоит десять рублей.", "Cái này giá mười rúp.", "eto stoit desyat rubley."),
+       v("сколько", "skolko", ADV, "bao nhiêu", "Сколько стоит кофе?", "Cà phê giá bao nhiêu?", "skolko stoit kofe?")],
+      [s("Мне десять лет.", "Tôi mười tuổi.", "mne desyat let."), s("Сколько вам лет?", "Bạn bao nhiêu tuổi?", "skolko vam let?"), s("У меня три книги.", "Tôi có ba quyển sách.", "u menya tri knigi.")],
+      [d("A", "Сколько тебе лет?", "Bạn bao nhiêu tuổi?", "skolko tebe let?"), d("B", "Мне десять лет. А тебе?", "Tôi mười tuổi. Còn bạn?", "mne desyat let. a tebe?"),
+       d("A", "Мне одиннадцать. Сколько у тебя братьев?", "Tôi mười một. Bạn có mấy anh em trai?", "mne odinnadtsat. skolko u tebya bratyev?"),
+       d("B", "У меня два брата.", "Tôi có hai anh em trai.", "u menya dva brata.")],
+      [gr("Nói tuổi", "Мне + số + год/года/лет: 1 год, 2–4 года, từ 5 trở lên là лет.", "Мне пять лет.", "Tôi năm tuổi.", "mne pyat let.")]),
+]
+
+PACKS["th"] = [
+    L("th", 1, "greetings", ("การทักทาย", "Chào hỏi"), GREET_SUM,
+      [v("สวัสดี", "sawatdi", INT, "xin chào", "สวัสดี ครับ ผม ชื่อ ลาน", "Xin chào, tôi tên là Lan.", "sawatdi khrap phom chue lan"),
+       v("ลาก่อน", "la kon", INT, "tạm biệt", "ลาก่อน แล้ว พบ กัน พรุ่งนี้", "Tạm biệt, mai gặp lại.", "la kon laeo phop kan phrungni"),
+       v("ขอบคุณ", "khop khun", VB, "cảm ơn", "ขอบคุณ มาก ครับ", "Cảm ơn nhiều ạ.", "khop khun mak khrap"),
+       v("ขอโทษ", "kho thot", VB, "xin lỗi", "ขอโทษ ครับ ผม มา สาย", "Xin lỗi, tôi đến muộn.", "kho thot khrap phom ma sai"),
+       v("ใช่", "chai", INT, "vâng, đúng", "ใช่ ครับ ผม เป็น นักเรียน", "Vâng, tôi là học sinh.", "chai khrap phom pen nakrian"),
+       v("ยินดีที่ได้รู้จัก", "yindi thi dai ruchak", PH, "rất vui được làm quen", "ยินดี ที่ ได้ รู้จัก ครับ", "Rất vui được làm quen ạ.", "yindi thi dai ruchak khrap")],
+      [s("สบาย ดี ไหม", "Bạn khỏe không?", "sabai di mai"), s("สบาย ดี ขอบคุณ ครับ", "Tôi khỏe, cảm ơn.", "sabai di khop khun khrap"), s("พบ กัน พรุ่งนี้", "Mai gặp lại nhé.", "phop kan phrungni")],
+      [d("A", "สวัสดี ค่ะ ฉัน ชื่อ ลาน", "Xin chào, tôi tên Lan.", "sawatdi kha chan chue lan"),
+       d("B", "สวัสดี ครับ ผม ชื่อ สมชาย ยินดี ที่ ได้ รู้จัก", "Xin chào, tôi tên Somchai. Rất vui được làm quen.", "sawatdi khrap phom chue somchai yindi thi dai ruchak"),
+       d("A", "สบาย ดี ไหม คะ", "Bạn khỏe không?", "sabai di mai kha"),
+       d("B", "สบาย ดี ครับ ขอบคุณ ลาก่อน", "Khỏe, cảm ơn. Tạm biệt.", "sabai di khrap khop khun la kon")],
+      [gr("ครับ và ค่ะ", "Nam kết câu lịch sự bằng ครับ (khrap). Nữ dùng ค่ะ (kha) cho câu khẳng định và คะ (kha) cho câu hỏi.", "ขอบคุณ ค่ะ", "Cảm ơn ạ (nữ nói).", "khop khun kha")]),
+    L("th", 2, "numbers", ("ตัวเลข", "Số đếm"), NUM_SUM,
+      [v("หนึ่ง", "nueng", NUM, "một", "ผม มี พี่ ชาย หนึ่ง คน", "Tôi có một người anh trai.", "phom mi phi chai nueng khon"),
+       v("สอง", "song", NUM, "hai", "ฉัน มี แมว สอง ตัว", "Tôi có hai con mèo.", "chan mi maeo song tua"),
+       v("สาม", "sam", NUM, "ba", "เขา อายุ สาม ขวบ", "Bé ba tuổi.", "khao ayu sam khuap"),
+       v("ห้า", "ha", NUM, "năm", "ขอ แอปเปิ้ล ห้า ลูก", "Cho tôi năm quả táo.", "kho aeppoen ha luk"),
+       v("สิบ", "sip", NUM, "mười", "อัน นี้ ราคา สิบ บาท", "Cái này giá mười baht.", "an ni rakha sip baht"),
+       v("เท่าไร", "thao rai", ADV, "bao nhiêu", "นี่ ราคา เท่าไร", "Cái này giá bao nhiêu?", "ni rakha thao rai")],
+      [s("ผม อายุ สิบ ปี", "Tôi mười tuổi.", "phom ayu sip pi"), s("คุณ อายุ เท่าไร", "Bạn bao nhiêu tuổi?", "khun ayu thao rai"), s("ฉัน มี หนังสือ สาม เล่ม", "Tôi có ba quyển sách.", "chan mi nangsue sam lem")],
+      [d("A", "คุณ อายุ เท่าไร", "Bạn bao nhiêu tuổi?", "khun ayu thao rai"), d("B", "ผม อายุ สิบ ปี แล้ว คุณ ล่ะ", "Tôi mười tuổi rồi. Còn bạn?", "phom ayu sip pi laeo khun la"),
+       d("A", "ฉัน อายุ สิบ เอ็ด ปี คุณ มี พี่ น้อง กี่ คน", "Tôi mười một tuổi. Bạn có mấy anh chị em?", "chan ayu sip et pi khun mi phi nong ki khon"),
+       d("B", "ผม มี พี่ น้อง สอง คน", "Tôi có hai anh chị em.", "phom mi phi nong song khon")],
+      [gr("Số + loại từ", "Tiếng Thái: danh từ + số + loại từ. คน (người), ตัว (con vật), เล่ม (quyển), ลูก (quả).", "หนังสือ สาม เล่ม", "ba quyển sách", "nangsue sam lem")]),
+]
+
+PACKS["ar"] = [
+    L("ar", 1, "greetings", ("التحيات", "Chào hỏi"), GREET_SUM,
+      [v("مرحبا", "marhaban", INT, "xin chào", "مرحبا، اسمي لان.", "Xin chào, tên tôi là Lan.", "marhaban, ismi lan."),
+       v("مع السلامة", "ma'a as-salama", PH, "tạm biệt", "مع السلامة، أراك غدا.", "Tạm biệt, hẹn mai gặp.", "ma'a as-salama, araka ghadan."),
+       v("شكرا", "shukran", INT, "cảm ơn", "شكرا جزيلا يا أستاذ.", "Cảm ơn nhiều, thưa thầy.", "shukran jazilan ya ustadh."),
+       v("من فضلك", "min fadlik", PH, "làm ơn", "قهوة من فضلك.", "Làm ơn cho một ly cà phê.", "qahwa min fadlik."),
+       v("آسف", "asif", ADV, "xin lỗi (nam nói)", "آسف، أنا متأخر.", "Xin lỗi, tôi đến muộn.", "asif, ana muta'akhkhir."),
+       v("تشرفنا", "tasharrafna", INT, "rất vui được gặp", "تشرفنا يا توم.", "Rất vui được gặp bạn, Tom.", "tasharrafna ya tom.")],
+      [s("كيف حالك؟", "Bạn khỏe không?", "kayfa haluka?"), s("أنا بخير، شكرا.", "Tôi khỏe, cảm ơn.", "ana bikhayr, shukran."), s("أراك غدا.", "Hẹn mai gặp.", "araka ghadan.")],
+      [d("A", "مرحبا! اسمي لان.", "Xin chào! Tên tôi là Lan.", "marhaban! ismi lan."),
+       d("B", "مرحبا لان، اسمي أحمد. كيف حالك؟", "Chào Lan, tôi là Ahmad. Bạn khỏe không?", "marhaban lan, ismi ahmad. kayfa haluki?"),
+       d("A", "أنا بخير، شكرا. وأنت؟", "Tôi khỏe, cảm ơn. Còn bạn?", "ana bikhayr, shukran. wa anta?"),
+       d("B", "بخير أيضا. مع السلامة!", "Cũng khỏe. Tạm biệt!", "bikhayr aydan. ma'a as-salama!")],
+      [gr("Hỏi thăm theo giới tính", "كيف حالك؟ viết giống nhau cho nam và nữ (khi không có dấu), nhưng đọc kayfa haluka (hỏi nam) và kayfa haluki (hỏi nữ).", "كيف حالك؟", "Bạn khỏe không?", "kayfa haluka?")]),
+    L("ar", 2, "numbers", ("الأرقام", "Số đếm"), NUM_SUM,
+      [v("واحد", "wahid", NUM, "một", "لدي أخ واحد.", "Tôi có một người anh trai.", "ladayya akh wahid."),
+       v("اثنان", "ithnan", NUM, "hai", "عندي ابنان اثنان.", "Tôi có hai con trai.", "indi ibnan ithnan."),
+       v("ثلاثة", "thalatha", NUM, "ba", "عندي ثلاثة كتب.", "Tôi có ba quyển sách.", "indi thalathat kutub."),
+       v("خمسة", "khamsa", NUM, "năm", "أريد خمسة كتب.", "Tôi muốn năm quyển sách.", "uridu khamsat kutub."),
+       v("عشرة", "ashara", NUM, "mười", "هذا يكلف عشرة دنانير.", "Cái này giá mười dinar.", "hadha yukallifu asharat danaanir."),
+       v("كم", "kam", ADV, "bao nhiêu", "كم كتابا عندك؟", "Bạn có bao nhiêu quyển sách?", "kam kitaban indak?")],
+      [s("عمري عشر سنوات.", "Tôi mười tuổi.", "umri ashar sanawat."), s("كم عمرك؟", "Bạn bao nhiêu tuổi?", "kam umruk?"), s("عندي ثلاثة كتب.", "Tôi có ba quyển sách.", "indi thalathat kutub.")],
+      [d("A", "كم عمرك؟", "Bạn bao nhiêu tuổi?", "kam umruk?"), d("B", "عمري عشر سنوات. وأنت؟", "Tôi mười tuổi. Còn bạn?", "umri ashar sanawat. wa anta?"),
+       d("A", "عمري إحدى عشرة سنة. كم أخا عندك؟", "Tôi 11 tuổi. Bạn có mấy anh em?", "umri ihda ashrata sana. kam akhan indak?"),
+       d("B", "عندي أخوان اثنان.", "Tôi có hai anh em.", "indi akhawan ithnan.")],
+      [gr("Số 3–10 đảo giống", "Các số 3–10 dùng giống ngược với danh từ đếm: ثلاثة كتب (sách giống đực → ثلاثة), ثلاث بنات (con gái giống cái → ثلاث). Danh từ sau số ở dạng số nhiều.", "عندي ثلاث بنات.", "Tôi có ba cô con gái.", "indi thalath banat.")]),
+]
+
+PACKS["hi"] = [
+    L("hi", 1, "greetings", ("अभिवादन", "Chào hỏi"), GREET_SUM,
+      [v("नमस्ते", "namaste", INT, "xin chào", "नमस्ते, मेरा नाम लान है।", "Xin chào, tên tôi là Lan.", "namaste, mera naam laan hai."),
+       v("अलविदा", "alavida", INT, "tạm biệt", "अलविदा, कल मिलते हैं।", "Tạm biệt, mai gặp lại.", "alavida, kal milte hain."),
+       v("धन्यवाद", "dhanyavaad", INT, "cảm ơn", "आपका बहुत धन्यवाद।", "Cảm ơn bạn rất nhiều.", "aapka bahut dhanyavaad."),
+       v("कृपया", "kripaya", ADV, "làm ơn", "कृपया एक कॉफ़ी दीजिए।", "Làm ơn cho một ly cà phê.", "kripaya ek kophi dijiye."),
+       v("माफ़ कीजिए", "maaf kijiye", PH, "xin lỗi", "माफ़ कीजिए, मुझे देर हो गई।", "Xin lỗi, tôi đến muộn.", "maaf kijiye, mujhe der ho gayi."),
+       v("आपसे मिलकर खुशी हुई", "aapse milkar khushi hui", PH, "rất vui được gặp bạn", "आपसे मिलकर खुशी हुई, टॉम।", "Rất vui được gặp anh, Tom.", "aapse milkar khushi hui, tom.")],
+      [s("आप कैसे हैं?", "Bạn khỏe không?", "aap kaise hain?"), s("मैं ठीक हूँ, धन्यवाद।", "Tôi khỏe, cảm ơn.", "main theek hoon, dhanyavaad."), s("कल मिलते हैं।", "Mai gặp lại nhé.", "kal milte hain.")],
+      [d("A", "नमस्ते! मेरा नाम लान है।", "Xin chào! Tên tôi là Lan.", "namaste! mera naam laan hai."),
+       d("B", "नमस्ते लान, मेरा नाम राज है। आप कैसी हैं?", "Chào Lan, tôi là Raj. Bạn khỏe không?", "namaste laan, mera naam raaj hai. aap kaisi hain?"),
+       d("A", "मैं ठीक हूँ, धन्यवाद। और आप?", "Tôi khỏe, cảm ơn. Còn bạn?", "main theek hoon, dhanyavaad. aur aap?"),
+       d("B", "मैं भी ठीक हूँ। अलविदा!", "Tôi cũng khỏe. Tạm biệt!", "main bhi theek hoon. alavida!")],
+      [gr("आप, तुम, तू", "आप rất lịch sự; तुम thân mật; तू rất thân (hoặc thô). Động từ đi theo: आप कैसे हैं? / तुम कैसे हो?", "तुम कैसे हो?", "Bạn khỏe không? (thân mật)", "tum kaise ho?")]),
+    L("hi", 2, "numbers", ("संख्याएँ", "Số đếm"), NUM_SUM,
+      [v("एक", "ek", NUM, "một", "मेरा एक भाई है।", "Tôi có một người anh trai.", "mera ek bhai hai."),
+       v("दो", "do", NUM, "hai", "मेरे पास दो बिल्लियाँ हैं।", "Tôi có hai con mèo.", "mere paas do billiyaan hain."),
+       v("तीन", "teen", NUM, "ba", "वह तीन साल की है।", "Bé ba tuổi.", "vah teen saal ki hai."),
+       v("पाँच", "paanch", NUM, "năm", "मुझे पाँच सेब चाहिए।", "Tôi cần năm quả táo.", "mujhe paanch seb chahiye."),
+       v("दस", "das", NUM, "mười", "यह दस रुपये का है।", "Cái này giá mười rupee.", "yah das rupaye ka hai."),
+       v("कितने", "kitne", ADV, "bao nhiêu (số nhiều, giống đực)", "आपके कितने भाई हैं?", "Bạn có bao nhiêu anh em trai?", "aapke kitne bhai hain?")],
+      [s("मैं दस साल का हूँ।", "Tôi mười tuổi.", "main das saal ka hoon."), s("आपकी उम्र कितनी है?", "Bạn bao nhiêu tuổi?", "aapki umr kitni hai?"), s("मेरे पास तीन किताबें हैं।", "Tôi có ba quyển sách.", "mere paas teen kitaaben hain.")],
+      [d("A", "आपकी उम्र कितनी है?", "Bạn bao nhiêu tuổi?", "aapki umr kitni hai?"), d("B", "मैं दस साल का हूँ। और आप?", "Tôi mười tuổi. Còn bạn?", "main das saal ka hoon. aur aap?"),
+       d("A", "मैं ग्यारह साल की हूँ। आपके कितने भाई हैं?", "Tôi 11 tuổi. Bạn có mấy anh em trai?", "main gyaarah saal ki hoon. aapke kitne bhai hain?"),
+       d("B", "मेरे दो भाई हैं।", "Tôi có hai anh em trai.", "mere do bhai hain.")],
+      [gr("Nói tuổi", "मैं + số + साल का हूँ (nam) / साल की हूँ (nữ). का/की đổi theo giới tính người được nói đến.", "वह पाँच साल की है।", "Cô bé năm tuổi.", "vah paanch saal ki hai.")]),
+]
+
+PACKS["vi"] = [
+    L("vi", 1, "greetings", ("Chào hỏi", "Greetings"), "Greetings, goodbyes, thanks and apologies in Vietnamese.",
+      [v("xin chào", "", "phrase", "hello", "Xin chào, tôi tên là Lan.", "Hello, my name is Lan."),
+       v("tạm biệt", "", "phrase", "goodbye", "Tạm biệt, hẹn mai gặp lại.", "Goodbye, see you tomorrow."),
+       v("cảm ơn", "", "verb", "thank you", "Cảm ơn bạn rất nhiều.", "Thank you very much."),
+       v("xin lỗi", "", "phrase", "sorry, excuse me", "Xin lỗi, tôi đến muộn.", "Sorry, I am late."),
+       v("vâng", "", "interjection", "yes (polite)", "Vâng, tôi hiểu rồi.", "Yes, I understand."),
+       v("rất vui được gặp bạn", "", "phrase", "nice to meet you", "Rất vui được gặp bạn, Tom.", "Nice to meet you, Tom.")],
+      [s("Bạn khỏe không?", "How are you?"), s("Tôi khỏe, cảm ơn.", "I am fine, thank you."), s("Hẹn mai gặp lại.", "See you tomorrow.")],
+      [d("A", "Xin chào! Tôi tên là Lan.", "Hello! My name is Lan."), d("B", "Xin chào Lan. Rất vui được gặp bạn.", "Hello Lan. Nice to meet you."),
+       d("A", "Bạn khỏe không?", "How are you?"), d("B", "Tôi khỏe, cảm ơn. Tạm biệt!", "I am fine, thank you. Goodbye!")],
+      [gr("Đại từ xưng hô", "Tiếng Việt dùng từ chỉ quan hệ làm đại từ: bạn (bạn bè), anh (nam lớn tuổi hơn), chị (nữ lớn tuổi hơn), em (nhỏ tuổi hơn). Chọn đúng từ xưng hô thể hiện sự tôn trọng.", "Chào anh!", "Hello (to an older man)!")], "en"),
+    L("vi", 2, "numbers", ("Số đếm", "Numbers"), "Numbers 1–10, asking age and quantity.",
+      [v("một", "", "numeral", "one", "Tôi có một anh trai.", "I have one older brother."),
+       v("hai", "", "numeral", "two", "Tôi có hai con mèo.", "I have two cats."),
+       v("ba", "", "numeral", "three", "Cô bé ba tuổi.", "The little girl is three years old."),
+       v("năm", "", "numeral", "five", "Cho tôi năm quả táo.", "Give me five apples."),
+       v("mười", "", "numeral", "ten", "Cái này giá mười nghìn đồng.", "This costs ten thousand dong."),
+       v("bao nhiêu", "", "pronoun", "how many, how much", "Bạn có bao nhiêu quyển sách?", "How many books do you have?")],
+      [s("Tôi mười tuổi.", "I am ten years old."), s("Bạn bao nhiêu tuổi?", "How old are you?"), s("Tôi có ba quyển sách.", "I have three books.")],
+      [d("A", "Bạn bao nhiêu tuổi?", "How old are you?"), d("B", "Tôi mười tuổi. Còn bạn?", "I am ten. And you?"),
+       d("A", "Tôi mười một tuổi. Bạn có mấy anh chị em?", "I am eleven. How many siblings do you have?"), d("B", "Tôi có hai anh chị em.", "I have two siblings.")],
+      [gr("Hỏi số lượng: bao nhiêu và mấy", "bao nhiêu dùng cho số lượng lớn hoặc chưa biết; mấy dùng khi mong đợi số nhỏ (dưới 10).", "Bạn có mấy người con?", "How many children do you have?")], "en"),
+]

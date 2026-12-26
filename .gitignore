@@ -1,0 +1,27 @@
+# Bí mật — KHÔNG commit
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+*.egg-info/
+*.sqlite3
+
+# Công cụ cục bộ
+tools/kotlin_static_check/work/
+.pgtest/
+
+# Hệ điều hành / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

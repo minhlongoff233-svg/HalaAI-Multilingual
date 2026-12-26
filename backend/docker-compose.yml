@@ -1,0 +1,80 @@
+# HALA AI backend: PostgreSQL + Redis + API (+ Caddy tự cấp HTTPS khi bật profile "https").
+#
+#   cp .env.example .env        # rồi điền POSTGRES_PASSWORD, JWT_SECRET và khoá API của bạn
+#   docker compose up -d --build
+#   docker compose --profile https up -d      # thêm HTTPS tự động (cần API_DOMAIN trỏ về máy chủ, mở cổng 80/443)
+#
+# API chỉ lắng nghe ở 127.0.0.1 (không lộ ra Internet khi chưa có HTTPS). Khoá API nhà cung cấp AI chỉ nằm trong .env trên máy chủ.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hala
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Hãy đặt POSTGRES_PASSWORD trong file .env}
+      POSTGRES_DB: hala
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hala -d hala"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql://hala:${POSTGRES_PASSWORD}@db:5432/hala
+      REDIS_URL: redis://redis:6379/0
+      AUTO_CREATE_TABLES: "false"
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    environment:
+      # Không dùng ${API_DOMAIN:?…} ở đây: Compose kiểm tra biến bắt buộc cả khi profile "https" chưa bật,
+      # làm `docker compose up` hỏng khi chưa có tên miền. Việc kiểm tra nằm trong `command` bên dưới.
+      API_DOMAIN: ${API_DOMAIN:-}
+    command:
+      - sh
+      - -c
+      - >-
+        [ -n "$$API_DOMAIN" ] || { echo "Hãy đặt API_DOMAIN (tên miền trỏ về máy chủ này) trong file .env rồi chạy lại" >&2; exit 1; };
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  dbdata:
+  caddy_data:
+  caddy_config:

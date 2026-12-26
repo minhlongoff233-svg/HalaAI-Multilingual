@@ -1,0 +1,5 @@
+-r requirements.txt
+# Kiểm thử: python -m pytest -q   (tests/test_api.py cần đủ các thư viện bên dưới và bị bỏ qua nếu thiếu)
+pytest>=8.0
+anyio>=4.0
+aiosqlite>=0.20

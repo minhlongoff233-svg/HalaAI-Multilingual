@@ -1,0 +1,8 @@
+# Caddy tự xin và gia hạn chứng chỉ HTTPS (Let's Encrypt) cho tên miền API_DOMAIN và chuyển tiếp (cả WebSocket) tới API.
+{$API_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy api:8000
+}

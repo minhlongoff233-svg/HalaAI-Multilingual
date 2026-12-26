@@ -1,0 +1,17 @@
+# Gradle / Android Studio
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Khoá ký và cấu hình bí mật — KHÔNG commit
+keystore.properties
+*.jks
+*.keystore
+
+# Cần commit: gradlew, gradlew.bat, gradle/wrapper/gradle-wrapper.jar và app/schemas/ (lược đồ Room do build sinh ra).

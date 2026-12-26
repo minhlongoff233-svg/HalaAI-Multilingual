@@ -1,0 +1,179 @@
+{
+ "schema": 1,
+ "languages": [
+  {
+   "lang": "ar",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "3d6dc49ab5f6caf840d9b4879b1762ee698149e8ab9e1341c99c94b1357d188b"
+  },
+  {
+   "lang": "de",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "945fc6ea65d0547e62e29f7b0dc3bf46082b4c66acdc0f435b186fdf38e4c9ac"
+  },
+  {
+   "lang": "en",
+   "version": 1,
+   "lesson_count": 9,
+   "levels": [
+    "A0",
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+   ],
+   "vocab_count": 54,
+   "sha256": "b098257b6431a50337cbc1f30eda3a24e239689308e25ce17008a0d9b525955f"
+  },
+  {
+   "lang": "es",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "ff574e6e1db99f143b110cc3cc71137bdb375394ded33df81b4c063cc7fdcc4f"
+  },
+  {
+   "lang": "fr",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "ba5e006b51a473be33eb713d0a3429e9520964d001c2174cc444922e8b831728"
+  },
+  {
+   "lang": "hi",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "76f524e282aabb8418ff9738e1a6f1794e06315934367d92f01ec8003e267368"
+  },
+  {
+   "lang": "id",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "d5896b29546aa61358b8b900ac8f6c5156b616683e512bc9cee616b0b9372eb1"
+  },
+  {
+   "lang": "it",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "b55407c803c05e2ba270176789f9750308df5019c9658916728e7bf7b411d636"
+  },
+  {
+   "lang": "ja",
+   "version": 1,
+   "lesson_count": 9,
+   "levels": [
+    "A0",
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+   ],
+   "vocab_count": 54,
+   "sha256": "38f33d55a27fa67b498d45ce26ffec94607788c6ee72e82b11984854879b2955"
+  },
+  {
+   "lang": "ko",
+   "version": 1,
+   "lesson_count": 9,
+   "levels": [
+    "A0",
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+   ],
+   "vocab_count": 54,
+   "sha256": "70e741b5465048d26fc62e3abcf0e232be591a47d5178d4d729d2792b075a27c"
+  },
+  {
+   "lang": "pt",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "eb0af78cd9d0ecb3d7a8e3fea64e7bab22c39b26efb69afd1aa2a2ce353f06e0"
+  },
+  {
+   "lang": "ru",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "9a03ef2aa302ceea57198e33dbc74f1ad02eab812db6585c4acc2634552e0bca"
+  },
+  {
+   "lang": "th",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "c6e073ea17fe22a0ae3fbb3a0c5a97e87403a25830d4f36ae8070a98dfa13eaf"
+  },
+  {
+   "lang": "vi",
+   "version": 1,
+   "lesson_count": 2,
+   "levels": [
+    "A0"
+   ],
+   "vocab_count": 12,
+   "sha256": "e21b72c864f02ca6fe2be93ffa5f977f13bc63d3fc0288d823b0636137ef148f"
+  },
+  {
+   "lang": "zh",
+   "version": 1,
+   "lesson_count": 9,
+   "levels": [
+    "A0",
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+   ],
+   "vocab_count": 54,
+   "sha256": "d0e0665322fcb55ac5e5f54d978fff5b394af64a5aa4a90d1e8d64ac7040ef74"
+  }
+ ]
+}

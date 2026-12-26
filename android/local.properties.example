@@ -1,0 +1,7 @@
+# Android Studio tự tạo local.properties khi mở dự án (KHÔNG commit).
+# Chỉ cần tạo tay khi build bằng dòng lệnh mà biến môi trường ANDROID_HOME chưa được đặt.
+#
+# Linux:   sdk.dir=/home/ten-ban/Android/Sdk
+# macOS:   sdk.dir=/Users/ten-ban/Library/Android/sdk
+# Windows: sdk.dir=C\:\\Users\\ten-ban\\AppData\\Local\\Android\\Sdk
+sdk.dir=/home/ten-ban/Android/Sdk
