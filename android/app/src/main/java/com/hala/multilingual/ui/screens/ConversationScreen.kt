@@ -521,7 +521,7 @@ private fun AiChatPane(vm: ChatViewModel, onRolePlay: () -> Unit) {
             when (val ai = ui.ai) {
                 AiState.Unknown -> StatusPill("Đang kiểm tra máy chủ AI…", Tone.Info)
                 AiState.NoServer -> InfoBanner(
-                    "Máy chủ AI chưa được cấu hình nên chưa thể trò chuyện với AI. Nhập địa chỉ máy chủ trong Cài đặt, hoặc luyện với «Đối thoại theo bài».",
+                    "Máy chủ AI chưa được cấu hình nên chưa thể trò chuyện với AI. Bạn có thể luyện với «Đối thoại theo bài».",
                     tone = Tone.Warn,
                     actionText = "Đối thoại theo bài",
                     onAction = onRolePlay,

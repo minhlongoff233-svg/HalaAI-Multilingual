@@ -51,7 +51,7 @@ fun AiStatusStrip(state: AiState, onRetry: () -> Unit, modifier: Modifier = Modi
             AiState.NoServer -> {
                 StatusPill("Máy chủ AI: chưa cấu hình", Tone.Warn)
                 Text(
-                    "Chưa nhập địa chỉ máy chủ nên trò chuyện AI, giọng nữ máy chủ và chấm phát âm nâng cao đang tắt. " +
+                    "Máy chủ chưa được bật nên trò chuyện AI, giọng nữ máy chủ và chấm phát âm nâng cao đang tắt. " +
                         "Bài học, từ điển, quiz và luyện phát âm trên thiết bị vẫn dùng bình thường.",
                     style = MaterialTheme.typography.bodySmall,
                     color = HalaColors.TextDim,

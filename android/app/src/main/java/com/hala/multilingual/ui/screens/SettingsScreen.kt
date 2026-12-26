@@ -604,7 +604,7 @@ private fun DataCard(vm: SettingsViewModel, s: AppSettings, ui: SettingsViewMode
             loading = ui.updating,
         )
         if (s.serverUrl.isBlank()) {
-            Text("Chưa nhập địa chỉ máy chủ.", color = HalaColors.TextDim, style = MaterialTheme.typography.labelSmall)
+            Text("Máy chủ chưa được bật.", color = HalaColors.TextDim, style = MaterialTheme.typography.labelSmall)
         }
         Spacer(Modifier.height(12.dp))
         NeonButton(
