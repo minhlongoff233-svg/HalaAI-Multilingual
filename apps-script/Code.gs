@@ -614,13 +614,19 @@ function videos_(user, b) {
       videoSyndicated: 'true', relevanceLanguage: spec[1] ? b.target_lang : b.source_lang });
   } catch (e) {
     console.warn('YouTube: ' + e);
-    fail_(502, 'VIDEO_ERROR', 'Không tìm được video lúc này (có thể đã hết lượt tìm trong ngày).');
+    fail_(502, 'VIDEO_ERROR', 'Không tìm được video: ' + String(e && e.message || e).slice(0, 200));
   }
   var items = arr_(found.items).map(function (v) {
     return { id: String(v.id && v.id.videoId || ''), title: plain_(v.snippet.title), channel: plain_(v.snippet.channelTitle) };
   }).filter(function (v) { return /^[A-Za-z0-9_\-]{11}$/.test(v.id); });
   if (items.length) storeVideos_(key, items);
   return { items: items };
+}
+
+/** Chạy trong trình soạn để cấp quyền và kiểm tra YouTube. */
+function testYouTube() {
+  var r = YouTube.Search.list('snippet', { q: 'learn English greetings', type: 'video', maxResults: 1 });
+  Logger.log('YouTube chạy tốt: ' + r.items[0].snippet.title);
 }
 
 function plain_(s) {
