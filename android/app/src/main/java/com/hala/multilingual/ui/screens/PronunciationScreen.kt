@@ -250,7 +250,7 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         _ui.update { it.copy(result = null, message = null, extraScores = null) }
         when (engine) {
             Engine.SERVER_PRON -> voice.startCapture { rec -> onRecorded(item, lang, rec) }
-            Engine.ANDROID -> voice.start(lang, useServer = false) { heard -> onHeard(item, lang, heard, engine) }
+            Engine.ANDROID -> voice.start(lang) { heard -> onHeard(item, lang, heard, engine) }
         }
     }
 
