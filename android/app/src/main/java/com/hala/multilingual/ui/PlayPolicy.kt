@@ -75,6 +75,7 @@ fun DeleteAccountButton() {
                         when (val r = c.net.call { deleteAccount(DeleteReq(password)) }) {
                             is ApiResult.Ok -> {
                                 c.learn.clearAllChat()
+                                c.rabbit.clear()
                                 c.auth.logout()
                                 open = false
                             }

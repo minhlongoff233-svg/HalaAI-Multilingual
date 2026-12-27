@@ -42,6 +42,8 @@ assert.equal(call('POST','v1/admin/keys',{keys:['x'.repeat(30)]},{admin:'wrong'}
 r=call('POST','v1/admin/keys',{keys:['bad'+'k'.repeat(30),'good'+'k'.repeat(30)]},{admin});assert.equal(r.body.keys.length,2);
 assert(!JSON.stringify(r).includes('k'.repeat(30)));
 for(let i=0;i<4;i++){r=call('POST','v1/chat',chat,{token});assert.equal(r.status,200);assert.equal(r.body.reply.text,'hi')}
+r=call('POST','v1/chat',{...chat,memory:['Tên là Nam'],friendship:99,jokes:['carrot']},{token});
+assert.equal(r.status,200);assert.equal(r.body.reply.mood,'vui');assert.deepEqual(r.body.memory,[]);assert.equal(r.body.joke,'');
 geminiMode='pron';r=call('POST','v1/pronunciation',{lang:'en',reference_text:'hi',audio:'QUJD'.repeat(50)},{token});
 assert.equal(r.status,200);assert.equal(r.body.overall,100);assert.equal(r.body.words[0].error_type,'Omission');
 assert.equal(call('POST','v1/pronunciation',{lang:'en',reference_text:'hi',audio:'x'},{token}).status,422);

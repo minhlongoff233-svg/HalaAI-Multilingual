@@ -53,6 +53,32 @@ import kotlin.math.sin
 /** Trạng thái hoạt hình của giáo viên thỏ. */
 enum class RabbitState { IDLE, TALKING, LISTENING, THINKING, HAPPY }
 
+/** Tâm trạng do AI chọn; [code] trùng với máy chủ. */
+enum class RabbitMood(
+    val code: String,
+    val label: String,
+    val tilt: Float = 0f,
+    val droop: Float = 0f,
+    val bounce: Float = 0f,
+    val wiggle: Float = 0f,
+    val squint: Float = 0f,
+) {
+    NEUTRAL("", ""),
+    HAPPY("vui", "😊 Thỏ đang vui", bounce = 3f),
+    PLAYFUL("tinh_nghich", "😜 Thỏ đang tinh nghịch", tilt = -0.05f, wiggle = 10f),
+    CURIOUS("to_mo", "🧐 Thỏ đang tò mò", tilt = 0.07f),
+    SURPRISED("ngac_nhien", "😲 Thỏ ngạc nhiên", bounce = 7f, wiggle = 6f),
+    EXCITED("hao_hung", "🤩 Thỏ hào hứng", bounce = 10f, wiggle = 8f),
+    SULKY("gian_doi", "😤 Thỏ hơi giận dỗi", tilt = 0.09f, droop = 14f, squint = 0.35f),
+    SHY("ngai_ngung", "☺️ Thỏ ngại ngùng", tilt = -0.07f, droop = 12f, squint = 0.45f),
+    PROUD("tu_hao", "🥳 Thỏ tự hào về bạn", bounce = 6f),
+    CARING("dong_cam", "🤗 Thỏ đang đồng cảm", tilt = 0.04f, droop = 8f, squint = 0.2f);
+
+    companion object {
+        fun of(code: String): RabbitMood = entries.firstOrNull { it.code == code } ?: NEUTRAL
+    }
+}
+
 private const val MESH_W = 16
 private const val MESH_H = 24
 private const val RAD_TO_DEG = (180.0 / PI).toFloat()
@@ -152,7 +178,10 @@ private fun DrawScope.drawGlow(x: Float, y: Float, alpha: Float, t: Float, pose:
  * mắt chớp, tai nghe phát sáng neon.
  */
 @Composable
-fun RabbitTeacher(state: RabbitState, modifier: Modifier = Modifier, pulse: Int = 0) {
+fun RabbitTeacher(state: RabbitState, modifier: Modifier = Modifier, pulse: Int = 0, mood: RabbitMood = RabbitMood.NEUTRAL) {
+    val moodTilt by animateFloatAsState(mood.tilt, tween(450), label = "moodTilt")
+    val droop by animateFloatAsState(mood.droop, tween(450), label = "droop")
+    val squint by animateFloatAsState(mood.squint, tween(300), label = "squint")
     val base = ImageBitmap.imageResource(R.drawable.rabbit_base)
     val mouths = listOf(
         ImageBitmap.imageResource(R.drawable.rabbit_mouth_1),
@@ -214,13 +243,16 @@ fun RabbitTeacher(state: RabbitState, modifier: Modifier = Modifier, pulse: Int 
         val t = time.floatValue
         val sc = this.size.width / BASE_W
 
-        pose.rot = tilt + 0.012f * sin(t * 1.3f) + talkK * 0.035f * sin(t * 7.3f)
+        pose.rot = tilt + moodTilt + 0.012f * sin(t * 1.3f) + talkK * 0.035f * sin(t * 7.3f)
         pose.dy = -3f * sin(t * 2f) - talkK * 4f * abs(sin(t * 7.3f)) - waveK * 12f * abs(sin(t * 5.2f))
         pose.dx = 2f * sin(t * 1.1f)
         pose.breath = 0.010f * sin(t * 2f)
         pose.earL = earPerk * 7f * sin(t * 2.3f + 0.4f) + talkK * 3f * sin(t * 7.3f)
         pose.earR = earPerk * 7f * sin(t * 2.0f + 1.7f) + talkK * 3f * sin(t * 7.3f + 0.8f)
         pose.wave = waveK * 0.5f * sin(t * 9f)
+        pose.dy -= mood.bounce * abs(sin(t * 4.5f))
+        pose.earL += mood.wiggle * sin(t * 9f) - droop
+        pose.earR += -mood.wiggle * sin(t * 9f) + droop
 
         // Quầng sáng phía sau và dưới chân.
         drawCircle(
@@ -261,7 +293,7 @@ fun RabbitTeacher(state: RabbitState, modifier: Modifier = Modifier, pulse: Int 
         val b1 = if (p1 < 0.16f) sin(PI.toFloat() * p1 / 0.16f) else 0f
         val p2 = t % 6.7f
         val b2 = if (p2 < 0.14f) sin(PI.toFloat() * p2 / 0.14f) else 0f
-        val blink = max(max(b1, b2), 0.55f * waveK)
+        val blink = max(max(b1, b2), max(0.55f * waveK, squint))
         drawOverlay(eyeL, RabbitLayout.EYE_L, blink, pose, tmp, sc)
         drawOverlay(eyeR, RabbitLayout.EYE_R, blink, pose, tmp, sc)
 

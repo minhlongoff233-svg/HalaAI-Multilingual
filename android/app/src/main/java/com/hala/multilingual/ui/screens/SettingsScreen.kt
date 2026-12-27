@@ -1,5 +1,6 @@
 package com.hala.multilingual.ui.screens
 
+import com.hala.multilingual.ui.RabbitMemoryButton
 import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.background
@@ -583,6 +584,7 @@ private fun DataCard(vm: SettingsViewModel, s: AppSettings, ui: SettingsViewMode
         if (course == null) {
             Text("Chưa có khoá học đang học.", color = HalaColors.TextDim, style = MaterialTheme.typography.labelSmall)
         }
+        RabbitMemoryButton()
     }
     if (confirmClear && course != null) {
         AlertDialog(

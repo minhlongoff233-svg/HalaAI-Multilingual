@@ -1,5 +1,6 @@
 package com.hala.multilingual.ui.screens
 
+import com.hala.multilingual.ui.components.RabbitMood
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -162,6 +163,7 @@ class ChatViewModel(private val c: AppContainer) : ViewModel() {
         val practice: Practice? = null,
         val message: String? = null,
         val notConfigured: Boolean = false,
+        val mood: String = "",
     )
 
     private val _ui = MutableStateFlow(Ui())
@@ -285,7 +287,13 @@ class ChatViewModel(private val c: AppContainer) : ViewModel() {
         requestJob?.cancel()
         _ui.update { it.copy(thinking = true, message = null, notConfigured = false) }
         requestJob = viewModelScope.launch {
-            when (val r = c.net.call { chat(req) }) {
+            val remember = c.rabbit.enabled
+            val full = req.copy(
+                memory = if (remember) c.rabbit.facts() else null,
+                jokes = if (remember) c.rabbit.jokes() else null,
+                friendship = c.rabbit.level(),
+            )
+            when (val r = c.net.call { chat(full) }) {
                 is ApiResult.Ok -> onReply(temp, r.value, spoken)
                 is ApiResult.Err -> _ui.update { s ->
                     s.copy(
@@ -304,6 +312,7 @@ class ChatViewModel(private val c: AppContainer) : ViewModel() {
         sessionId = resp.sessionId.ifBlank { sessionId }
         val course = _ui.value.course ?: return
         val lang = course.targetLang
+        c.rabbit.learn(resp.memory, resp.joke)
         val fb = resp.feedback
         val fix = fb.hasError && fb.correctedText.isNotBlank()
         val checkedUser = temp?.copy(
@@ -323,13 +332,14 @@ class ChatViewModel(private val c: AppContainer) : ViewModel() {
         _ui.update { s ->
             s.copy(
                 thinking = false,
+                mood = resp.reply.mood,
                 suggestions = resp.suggestions,
                 bubbles = s.bubbles.map { b -> if (checkedUser != null && b.key == checkedUser.key) checkedUser else b } + reply,
             )
         }
         persist(course.id, checkedUser, reply)
         c.learn.logActivity(course.id, "chat", 2)
-        val st = c.say(reply.text, lang)
+        val st = c.say(reply.text, lang, mood = resp.reply.mood)
         speakProblem(st, lang)?.let { m -> _ui.update { it.copy(message = m) } }
         // Phát âm/ngữ pháp sai khi nói bằng micro → luyện lại câu chuẩn.
         if (fix && spoken && st != SpeakStatus.CANCELLED) startPractice(fb.correctedText, lang)
@@ -560,9 +570,13 @@ private fun AiChatPane(vm: ChatViewModel, onRolePlay: () -> Unit) {
                 },
                 modifier = Modifier.height(96.dp),
                 pulse = pulse,
+                mood = RabbitMood.of(ui.mood),
             )
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
+                RabbitMood.of(ui.mood).label.takeIf { it.isNotEmpty() }?.let {
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = HalaColors.Yellow)
+                }
                 Text(
                     when {
                         vstate.listening -> if (vstate.partial.isNotBlank()) "Đang nghe: ${vstate.partial}" else "Thỏ đang nghe bạn nói…"

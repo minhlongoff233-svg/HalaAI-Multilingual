@@ -57,6 +57,7 @@ class AppContainer(val app: Application) {
     val net = ApiClient(NetworkModule(json, { serverUrl }, { token }).api, json)
 
     val content = ContentRepository(app, db, json)
+    val rabbit = com.hala.multilingual.data.repo.RabbitMemory(app) { cfg.userEmail }
     val recorder = com.hala.multilingual.speech.AudioRecorder()
 
     val learn = LearnRepository(db, content, settings, net)
@@ -108,10 +109,18 @@ class AppContainer(val app: Application) {
     }
 
     /** Đọc câu bằng giọng của ngôn ngữ [lang] theo cài đặt tốc độ/cao độ/giọng của người dùng. */
-    suspend fun say(text: String, lang: String, slow: Boolean = false): SpeakStatus {
+    suspend fun say(text: String, lang: String, slow: Boolean = false, mood: String = ""): SpeakStatus {
         val s = cfg
         val rate = if (slow) (s.ttsRate * 0.6f).coerceAtLeast(0.35f) else s.ttsRate
-        return tts.speak(text, lang, rate, s.ttsPitch, s.voices[lang])
+        // Giọng đổi nhẹ theo tâm trạng của thỏ.
+        val (speed, tone) = when (mood) {
+            "hao_hung", "ngac_nhien" -> 1.08f to 0.12f
+            "tinh_nghich", "tu_hao", "vui" -> 1.03f to 0.06f
+            "dong_cam", "ngai_ngung" -> 0.9f to -0.05f
+            "gian_doi" -> 0.95f to -0.1f
+            else -> 1f to 0f
+        }
+        return tts.speak(text, lang, rate * speed, s.ttsPitch + tone, s.voices[lang])
     }
 
     /** Thời điểm kết nối máy chủ đã được thiết lập hay chưa (để hiển thị trạng thái "chưa cấu hình"). */

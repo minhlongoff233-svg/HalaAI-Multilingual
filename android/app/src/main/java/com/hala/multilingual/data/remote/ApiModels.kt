@@ -95,6 +95,10 @@ data class ChatReq(
     @SerialName("stt_confidence") val sttConfidence: Double? = null,
     @SerialName("expected_text") val expectedText: String? = null,
     val explain: Boolean = true,
+    /** Trí nhớ của thỏ (lưu trên máy) để AI trò chuyện đúng người. */
+    val memory: List<String>? = null,
+    val jokes: List<String>? = null,
+    val friendship: Int? = null,
 )
 
 @Serializable
@@ -103,6 +107,7 @@ data class ChatReply(
     val reading: String = "",
     val translation: String = "",
     val tip: String = "",
+    val mood: String = "",
 )
 
 @Serializable
@@ -125,6 +130,8 @@ data class ChatResponse(
     val reply: ChatReply = ChatReply(),
     val feedback: ChatFeedback = ChatFeedback(),
     val suggestions: List<Suggestion> = emptyList(),
+    val memory: List<String> = emptyList(),
+    val joke: String = "",
 )
 
 @Serializable
