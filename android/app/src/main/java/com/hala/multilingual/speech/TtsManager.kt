@@ -2,8 +2,6 @@ package com.hala.multilingual.speech
 
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.MediaPlayer
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -22,8 +20,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
-import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -39,11 +35,9 @@ data class VoiceInfo(val name: String, val locale: String, val network: Boolean,
 /**
  * Giọng đọc đa ngôn ngữ.
  *
- *  1. Nếu người dùng bật "giọng nữ từ máy chủ" và máy chủ đã cấu hình TTS → phát âm thanh do máy chủ tổng hợp
- *     (giọng nữ thần kinh riêng cho từng ngôn ngữ, ví dụ Azure ja-JP-NanamiNeural).
- *  2. Ngược lại dùng Android TextToSpeech: chọn đúng ngôn ngữ đang học, ưu tiên giọng có tên chứa "female";
- *     nếu không xác định được giới tính thì nâng cao độ giọng. Android không có API công khai để biết giới tính giọng,
- *     nên ứng dụng luôn hiển thị giọng nào đang dùng ([engineNote]) và cho phép chọn giọng khác theo từng ngôn ngữ.
+ * Dùng Android TextToSpeech: chọn đúng ngôn ngữ đang học, ưu tiên giọng có tên chứa "female";
+ * nếu không xác định được giới tính thì nâng cao độ giọng. Android không có API công khai để biết giới tính giọng,
+ * nên ứng dụng luôn hiển thị giọng nào đang dùng ([engineNote]) và cho phép chọn giọng khác theo từng ngôn ngữ.
  */
 class TtsManager(context: Context, private val scope: CoroutineScope) {
 
@@ -54,9 +48,6 @@ class TtsManager(context: Context, private val scope: CoroutineScope) {
     private var engine: TextToSpeech? = null
     private val counter = AtomicInteger(0)
     private val pending = ConcurrentHashMap<String, CompletableDeferred<SpeakStatus>>()
-
-    @Volatile
-    private var playDone: CompletableDeferred<SpeakStatus>? = null
 
     private val _speaking = MutableStateFlow(false)
     val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
@@ -72,13 +63,6 @@ class TtsManager(context: Context, private val scope: CoroutineScope) {
     /** Mô tả giọng/bộ máy đã dùng cho lần đọc gần nhất (hiển thị cho người dùng, không giấu). */
     private val _engineNote = MutableStateFlow("")
     val engineNote: StateFlow<String> = _engineNote.asStateFlow()
-
-    @Volatile
-    var preferServer: Boolean = false
-
-    /** (text, lang, speed) → byte MP3 do máy chủ tổng hợp; null nếu máy chủ không phục vụ được. */
-    @Volatile
-    var serverSynth: (suspend (text: String, lang: String, speed: Float) -> ByteArray?)? = null
 
     private val listener = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String?) {
@@ -103,7 +87,7 @@ class TtsManager(context: Context, private val scope: CoroutineScope) {
 
     private fun finish(id: String?, status: SpeakStatus) {
         if (id != null) pending.remove(id)?.complete(status)
-        if (pending.isEmpty() && playDone == null) {
+        if (pending.isEmpty()) {
             _speaking.value = false
             _range.value = null
         }
@@ -145,18 +129,11 @@ class TtsManager(context: Context, private val scope: CoroutineScope) {
         val clean = text.trim().take(3_900)
         if (clean.isEmpty()) return SpeakStatus.OK
         stop()
-        var prefix = ""
-        if (preferServer && serverSynth != null) {
-            val st = speakServer(clean, lang, rate)
-            if (st != null && st != SpeakStatus.ERROR) return st
-            prefix = "Máy chủ chưa phát được giọng nữ nên dùng giọng thiết bị. "
-        }
-        return speakLocal(clean, lang, rate, pitch, voiceName, prefix)
+        return speakLocal(clean, lang, rate, pitch, voiceName)
     }
 
     fun stop() {
         runCatching { engine?.stop() }
-        playDone?.complete(SpeakStatus.CANCELLED)
         pending.values.forEach { it.complete(SpeakStatus.CANCELLED) }
         pending.clear()
         _speaking.value = false
@@ -220,8 +197,8 @@ class TtsManager(context: Context, private val scope: CoroutineScope) {
 
     private fun genderText(g: VoiceGender): String = when (g) {
         VoiceGender.FEMALE -> "giọng nữ"
-        VoiceGender.MALE -> "giọng nam — hãy chọn giọng khác trong Cài đặt hoặc bật giọng nữ từ máy chủ"
-        VoiceGender.UNKNOWN -> "không rõ giới tính, đã tăng cao độ — bật giọng nữ từ máy chủ để chắc chắn là giọng nữ"
+        VoiceGender.MALE -> "giọng nam — hãy chọn giọng khác trong Cài đặt"
+        VoiceGender.UNKNOWN -> "không rõ giới tính, đã tăng cao độ"
     }
 
     private suspend fun speakLocal(
@@ -230,7 +207,6 @@ class TtsManager(context: Context, private val scope: CoroutineScope) {
         rate: Float,
         pitch: Float,
         voiceName: String?,
-        prefix: String,
     ): SpeakStatus {
         if (!ensureReady()) {
             _engineNote.value = "Thiết bị chưa có bộ đọc văn bản (Text-to-speech). Hãy cài Google Text-to-speech."
@@ -252,7 +228,7 @@ class TtsManager(context: Context, private val scope: CoroutineScope) {
             _engineNote.value = "Thiết bị chưa có giọng đọc ${language.nameVi}. Hãy cài dữ liệu giọng nói cho ngôn ngữ này."
             return SpeakStatus.LANGUAGE_UNAVAILABLE
         }
-        _engineNote.value = prefix + "Giọng thiết bị (${language.nameVi}): ${p.voice?.name ?: "mặc định"} — ${genderText(p.gender)}."
+        _engineNote.value = "Giọng thiết bị (${language.nameVi}): ${p.voice?.name ?: "mặc định"} — ${genderText(p.gender)}."
 
         val id = "hala-" + counter.incrementAndGet()
         val done = CompletableDeferred<SpeakStatus>()
@@ -260,7 +236,7 @@ class TtsManager(context: Context, private val scope: CoroutineScope) {
         val r = e.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id)
         if (r != TextToSpeech.SUCCESS) {
             pending.remove(id)
-            if (pending.isEmpty() && playDone == null) _speaking.value = false
+            if (pending.isEmpty()) _speaking.value = false
             return SpeakStatus.ERROR
         }
         return try {
@@ -268,90 +244,8 @@ class TtsManager(context: Context, private val scope: CoroutineScope) {
         } catch (ce: CancellationException) {
             pending.remove(id)
             runCatching { e.stop() }
-            if (pending.isEmpty() && playDone == null) _speaking.value = false
-            throw ce
-        }
-    }
-
-    // ───────────────────────── Giọng từ máy chủ ─────────────────────────
-
-    private suspend fun speakServer(text: String, lang: String, rate: Float): SpeakStatus? {
-        val synth = serverSynth ?: return null
-        val file = cacheFile(text, lang, rate)
-        val cached = withContext(Dispatchers.IO) { file.exists() && file.length() > 0L }
-        if (!cached) {
-            val bytes = try {
-                synth(text, lang, rate)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
-            }
-            if (bytes == null || bytes.isEmpty()) return null
-            withContext(Dispatchers.IO) {
-                file.parentFile?.mkdirs()
-                file.writeBytes(bytes)
-                trimCache(file.parentFile)
-            }
-        }
-        _engineNote.value = "Giọng nữ từ máy chủ AI (${Languages.get(lang).nameVi})."
-        return playFile(file)
-    }
-
-    private suspend fun playFile(file: File): SpeakStatus {
-        val done = CompletableDeferred<SpeakStatus>()
-        val mp = try {
-            withContext(Dispatchers.Main) {
-                MediaPlayer().apply {
-                    setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .build(),
-                    )
-                    setOnPreparedListener {
-                        _speaking.value = true
-                        it.start()
-                    }
-                    setOnCompletionListener { done.complete(SpeakStatus.OK) }
-                    setOnErrorListener { _, _, _ ->
-                        done.complete(SpeakStatus.ERROR)
-                        true
-                    }
-                    setDataSource(file.absolutePath)
-                    prepareAsync()
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return SpeakStatus.ERROR
-        }
-        playDone = done
-        return try {
-            withTimeoutOrNull(120_000) { done.await() } ?: SpeakStatus.ERROR
-        } finally {
-            runCatching { mp.stop() }
-            runCatching { mp.release() }
-            if (playDone === done) playDone = null
             if (pending.isEmpty()) _speaking.value = false
-        }
-    }
-
-    private fun cacheFile(text: String, lang: String, rate: Float): File {
-        val raw = "$lang|${"%.2f".format(Locale.US, rate)}|$text".toByteArray()
-        val name = MessageDigest.getInstance("SHA-1").digest(raw).joinToString("") { "%02x".format(it) }
-        return File(File(app.cacheDir, "tts"), "$name.mp3")
-    }
-
-    private fun trimCache(dir: File?) {
-        val files = dir?.listFiles() ?: return
-        var total = files.sumOf { it.length() }
-        if (total <= 40L * 1024 * 1024) return
-        for (f in files.sortedBy { it.lastModified() }) {
-            total -= f.length()
-            f.delete()
-            if (total <= 25L * 1024 * 1024) break
+            throw ce
         }
     }
 

@@ -75,7 +75,7 @@ fun speakProblem(status: SpeakStatus, lang: String): String? = when (status) {
     SpeakStatus.NO_ENGINE ->
         "Thiết bị chưa có bộ đọc văn bản (Text-to-speech). Hãy cài hoặc bật Google Text-to-speech trong Cài đặt Android."
     SpeakStatus.LANGUAGE_UNAVAILABLE ->
-        "Thiết bị chưa có giọng đọc ${Languages.get(lang).nameVi}. Vào Giáo viên thỏ → «Cài thêm giọng», hoặc bật giọng nữ từ máy chủ trong Cài đặt."
+        "Thiết bị chưa có giọng đọc ${Languages.get(lang).nameVi}. Vào Giáo viên thỏ → «Cài thêm giọng»."
     SpeakStatus.ERROR -> "Không phát được âm thanh. Hãy kiểm tra âm lượng và thử lại."
     else -> null
 }

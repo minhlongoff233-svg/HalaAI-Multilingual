@@ -95,10 +95,8 @@ import com.hala.multilingual.ui.langName
 import com.hala.multilingual.ui.loadAiState
 import com.hala.multilingual.ui.rememberMicPermission
 import com.hala.multilingual.ui.speakProblem
-import com.hala.multilingual.ui.sttReady
 import com.hala.multilingual.ui.theme.HalaColors
 import com.hala.multilingual.ui.toast
-import com.hala.multilingual.ui.ttsReady
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -241,9 +239,6 @@ fun SettingsScreen(nav: NavHostController) {
 
 private val USAGE_LABELS = linkedMapOf(
     "chat" to "Trò chuyện AI",
-    "tts" to "Giọng đọc máy chủ",
-    "stt" to "Nhận dạng giọng nói",
-    "assess" to "Chấm phát âm",
     "lesson_gen" to "Tạo bài học bằng AI",
     "translate" to "Dịch bằng AI",
 )
@@ -283,7 +278,7 @@ private fun AccountCard(vm: SettingsViewModel, s: AppSettings, ui: SettingsViewM
         } else {
             Text(
                 if (s.guest) {
-                    "Bạn đang dùng chế độ khách: học offline với nội dung có sẵn. Trò chuyện AI, giọng nữ máy chủ và đồng bộ cần tài khoản."
+                    "Bạn đang dùng chế độ khách: học offline với nội dung có sẵn. Trò chuyện AI cần tài khoản."
                 } else {
                     "Bạn chưa đăng nhập."
                 },
@@ -351,15 +346,8 @@ private fun availabilityText(a: TtsAvailability?): String = when (a) {
     null -> "Đang kiểm tra giọng đọc…"
     TtsAvailability.READY -> "Thiết bị có giọng đọc cho ngôn ngữ này."
     TtsAvailability.MISSING_DATA -> "Thiết bị chưa tải dữ liệu giọng cho ngôn ngữ này. Bấm «Cài thêm dữ liệu giọng»."
-    TtsAvailability.NOT_SUPPORTED -> "Bộ đọc hiện tại không hỗ trợ ngôn ngữ này. Hãy dùng Google Text-to-speech hoặc bật giọng nữ từ máy chủ."
+    TtsAvailability.NOT_SUPPORTED -> "Bộ đọc hiện tại không hỗ trợ ngôn ngữ này. Hãy dùng Google Text-to-speech."
     TtsAvailability.NO_ENGINE -> "Thiết bị chưa có bộ đọc văn bản (Text-to-speech)."
-}
-
-private fun serverReason(ai: AiState): String = when (ai) {
-    AiState.Unknown -> "đang kiểm tra máy chủ…"
-    AiState.NoServer -> "máy chủ chưa được bật."
-    is AiState.Offline -> "không kết nối được máy chủ."
-    is AiState.Ready -> "máy chủ chưa cấu hình dịch vụ này."
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -456,8 +444,7 @@ private fun VoiceCard(vm: SettingsViewModel, s: AppSettings, ui: SettingsViewMod
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "Android không có API chính thức cho giới tính của giọng; nhãn nam/nữ chỉ suy ra từ tên giọng nên có thể chưa chính xác. " +
-                "Muốn đảm bảo giọng nữ riêng cho từng ngôn ngữ, hãy bật giọng nữ từ máy chủ bên dưới.",
+            "Android không có API chính thức cho giới tính của giọng; nhãn nam/nữ chỉ suy ra từ tên giọng nên có thể chưa chính xác.",
             color = HalaColors.TextDim,
             style = MaterialTheme.typography.labelSmall,
         )
@@ -465,18 +452,6 @@ private fun VoiceCard(vm: SettingsViewModel, s: AppSettings, ui: SettingsViewMod
             TextButton(onClick = { open(c.tts.installDataIntent()) }) { Text("Cài thêm dữ liệu giọng", color = HalaColors.Cyan) }
             TextButton(onClick = { open(c.tts.settingsIntent()) }) { Text("Cài đặt Text-to-speech", color = HalaColors.Cyan) }
         }
-        Spacer(Modifier.height(6.dp))
-        SwitchRow(
-            title = "Giọng nữ chất lượng cao từ máy chủ",
-            desc = if (ui.ai.ttsReady) {
-                "Máy chủ đã cấu hình TTS (giọng nữ riêng cho từng ngôn ngữ). Cần mạng và tính vào hạn mức hằng ngày."
-            } else {
-                "Chưa dùng được: " + serverReason(ui.ai)
-            },
-            checked = s.serverTts,
-            enabled = s.serverTts || ui.ai.ttsReady,
-            onChange = { vm.put(SettingsStore.SERVER_TTS, it) },
-        )
     }
 }
 
@@ -507,22 +482,10 @@ private fun SpeechCard(vm: SettingsViewModel, s: AppSettings, ui: SettingsViewMo
             if (recognizer) {
                 "Thiết bị có dịch vụ nhận dạng giọng nói của Android (SpeechRecognizer)."
             } else {
-                "Thiết bị chưa có dịch vụ nhận dạng giọng nói. Hãy cài/bật ứng dụng Google, hoặc dùng nhận dạng giọng nói từ máy chủ bên dưới."
+                "Thiết bị chưa có dịch vụ nhận dạng giọng nói. Hãy cài/bật ứng dụng Google."
             },
             color = HalaColors.TextDim,
             style = MaterialTheme.typography.bodySmall,
-        )
-        Spacer(Modifier.height(6.dp))
-        SwitchRow(
-            title = "Nhận dạng giọng nói bằng máy chủ",
-            desc = if (ui.ai.sttReady) {
-                "Máy chủ đã cấu hình STT. Âm thanh được gửi lên máy chủ của bạn để nhận dạng; tính vào hạn mức hằng ngày."
-            } else {
-                "Chưa dùng được: " + serverReason(ui.ai)
-            },
-            checked = s.serverStt,
-            enabled = s.serverStt || ui.ai.sttReady,
-            onChange = { vm.put(SettingsStore.SERVER_STT, it) },
         )
     }
 }

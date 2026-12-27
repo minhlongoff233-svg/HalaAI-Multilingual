@@ -36,9 +36,6 @@ suspend fun AppContainer.loadAiState(): AiState {
 }
 
 val AiState.llmReady: Boolean get() = this is AiState.Ready && status.ai.llm.configured
-val AiState.ttsReady: Boolean get() = this is AiState.Ready && status.ai.tts.configured
-val AiState.sttReady: Boolean get() = this is AiState.Ready && status.ai.stt.configured
-val AiState.pronReady: Boolean get() = this is AiState.Ready && status.ai.pronunciation.configured
 
 private fun ProviderInfo.tone(): Tone = if (configured) Tone.Good else Tone.Warn
 
@@ -51,7 +48,7 @@ fun AiStatusStrip(state: AiState, onRetry: () -> Unit, modifier: Modifier = Modi
             AiState.NoServer -> {
                 StatusPill("Máy chủ AI: chưa cấu hình", Tone.Warn)
                 Text(
-                    "Máy chủ chưa được bật nên trò chuyện AI, giọng nữ máy chủ và chấm phát âm nâng cao đang tắt. " +
+                    "Máy chủ chưa được bật nên trò chuyện AI đang tắt. " +
                         "Bài học, từ điển, quiz và luyện phát âm trên thiết bị vẫn dùng bình thường.",
                     style = MaterialTheme.typography.bodySmall,
                     color = HalaColors.TextDim,
@@ -66,9 +63,6 @@ fun AiStatusStrip(state: AiState, onRetry: () -> Unit, modifier: Modifier = Modi
                 val ai = state.status.ai
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     StatusPill("Trò chuyện AI: " + if (ai.llm.configured) "sẵn sàng" else "chưa cấu hình", ai.llm.tone())
-                    StatusPill("Giọng nữ máy chủ: " + if (ai.tts.configured) "sẵn sàng" else "chưa cấu hình", ai.tts.tone())
-                    StatusPill("Nhận dạng giọng nói: " + if (ai.stt.configured) "sẵn sàng" else "chưa cấu hình", ai.stt.tone())
-                    StatusPill("Chấm phát âm: " + if (ai.pronunciation.configured) "sẵn sàng" else "chưa cấu hình", ai.pronunciation.tone())
                 }
             }
         }

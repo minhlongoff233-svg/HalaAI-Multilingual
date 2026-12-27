@@ -330,9 +330,8 @@ fun TeacherScreen(nav: NavHostController) {
                     Text("Lần đọc gần nhất: $note", style = MaterialTheme.typography.bodySmall, color = Color.White)
                 }
                 Text(
-                    if (settings.serverTts && c.hasServer) "Đang ưu tiên giọng nữ từ máy chủ AI (cần máy chủ đã cấu hình TTS)."
-                    else "Android không cho biết giới tính của giọng; ứng dụng ưu tiên giọng có nhãn «female», nếu không có sẽ nâng cao độ giọng. " +
-                        "Muốn chắc chắn là giọng nữ: chọn giọng trong Cài đặt hoặc bật giọng nữ từ máy chủ.",
+                    "Android không cho biết giới tính của giọng; ứng dụng ưu tiên giọng có nhãn «female», nếu không có sẽ nâng cao độ giọng. " +
+                        "Muốn chắc chắn là giọng nữ: chọn giọng trong Cài đặt.",
                     style = MaterialTheme.typography.bodySmall,
                     color = HalaColors.TextDim,
                 )

@@ -76,7 +76,6 @@ import com.hala.multilingual.ui.halaViewModel
 import com.hala.multilingual.ui.loadAiState
 import com.hala.multilingual.ui.rememberMicPermission
 import com.hala.multilingual.ui.speakProblem
-import com.hala.multilingual.ui.sttReady
 import com.hala.multilingual.ui.theme.HalaColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -269,9 +268,8 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
         val line = s.lines.getOrNull(s.step) ?: return
         val lang = s.lesson?.lang ?: return
         viewModelScope.launch {
-            val server = c.cfg.serverStt && ensureAi().sttReady
             _ui.update { it.copy(result = null, message = null) }
-            voice.start(lang, useServer = server) { heard -> onHeard(line, lang, heard) }
+            voice.start(lang) { heard -> onHeard(line, lang, heard) }
         }
     }
 

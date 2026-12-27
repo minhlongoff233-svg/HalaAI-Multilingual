@@ -37,6 +37,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.hala.multilingual.domain.TextMatch
 import com.hala.multilingual.AppContainer
 import com.hala.multilingual.data.content.LessonInfo
 import com.hala.multilingual.data.local.CourseEntity
@@ -104,6 +105,14 @@ class LessonsViewModel(private val c: AppContainer) : ViewModel() {
     fun generate(topic: String) {
         val co = course.value ?: return
         if (_gen.value.busy) return
+        val wanted = TextMatch.normalize(topic)
+        val existing = rows.value.firstOrNull { r ->
+            (r.info.titleTr.values + r.info.titleTarget).any { TextMatch.normalize(it) == wanted }
+        }
+        if (existing != null) {
+            _gen.value = Gen(message = "Đã có sẵn bài «${existing.info.titleTarget}» về chủ đề này, không tốn lượt AI.", ok = true)
+            return
+        }
         viewModelScope.launch {
             _gen.value = Gen(busy = true)
             val r = c.net.call { generateLesson(GenerateReq(co.sourceLang, co.targetLang, co.level, topic.trim())) }

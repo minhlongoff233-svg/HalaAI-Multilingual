@@ -9,7 +9,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -29,10 +28,6 @@ class ScriptBridgeInterceptor(private val server: () -> String, private val toke
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
-        // Apps Script không nhận tệp âm thanh: trả lời ngay để ứng dụng dùng nhận dạng giọng nói trên máy.
-        if (original.body is MultipartBody) {
-            return answer(original, 503, """{"error":{"code":"AI_NOT_CONFIGURED","details":{"capability":"pronunciation"}}}""")
-        }
         val path = original.url.encodedPath
         val body = original.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }
         val envelope = buildJsonObject {

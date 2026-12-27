@@ -90,7 +90,6 @@ import com.hala.multilingual.ui.loadAiState
 import com.hala.multilingual.ui.navigation.Routes
 import com.hala.multilingual.ui.rememberMicPermission
 import com.hala.multilingual.ui.speakProblem
-import com.hala.multilingual.ui.sttReady
 import com.hala.multilingual.ui.theme.HalaColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -334,8 +333,7 @@ class QuizViewModel(private val c: AppContainer, private val lessonId: String) :
         val lang = s.lesson?.lang ?: return
         stopSpeech()
         viewModelScope.launch {
-            val server = c.cfg.serverStt && ensureAi().sttReady
-            voice.start(lang, useServer = server) { heard -> onHeard(q, lang, heard) }
+            voice.start(lang) { heard -> onHeard(q, lang, heard) }
         }
     }
 

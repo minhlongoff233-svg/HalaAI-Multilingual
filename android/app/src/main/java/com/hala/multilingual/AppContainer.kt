@@ -11,13 +11,10 @@ import com.hala.multilingual.data.local.HalaDatabase
 import com.hala.multilingual.data.prefs.AppSettings
 import com.hala.multilingual.data.prefs.SettingsStore
 import com.hala.multilingual.data.remote.ApiClient
-import com.hala.multilingual.data.remote.ApiResult
 import com.hala.multilingual.data.remote.NetworkModule
 import com.hala.multilingual.data.remote.ServerUrl
-import com.hala.multilingual.data.remote.TtsReq
 import com.hala.multilingual.data.repo.AuthRepository
 import com.hala.multilingual.data.repo.LearnRepository
-import com.hala.multilingual.speech.AudioRecorder
 import com.hala.multilingual.speech.SpeakStatus
 import com.hala.multilingual.speech.SpeechRecognizerManager
 import com.hala.multilingual.speech.TtsManager
@@ -60,6 +57,7 @@ class AppContainer(val app: Application) {
     val net = ApiClient(NetworkModule(json, { serverUrl }, { token }).api, json)
 
     val content = ContentRepository(app, db, json)
+    val translations = com.hala.multilingual.data.repo.TranslationCache(app)
 
     val learn = LearnRepository(db, content, settings, net)
 
@@ -69,7 +67,6 @@ class AppContainer(val app: Application) {
 
     val stt = SpeechRecognizerManager(app)
 
-    val recorder = AudioRecorder()
 
     private val remotePrefs = app.getSharedPreferences("remote", Context.MODE_PRIVATE)
 
@@ -93,20 +90,11 @@ class AppContainer(val app: Application) {
     }
 
     init {
-        // Giọng nữ chất lượng cao từ máy chủ (Azure…) — chỉ dùng khi người dùng bật và máy chủ đã cấu hình TTS.
-        tts.serverSynth = { text, lang, speed ->
-            when (val r = net.call { tts(TtsReq(text, lang, speed.toDouble())) }) {
-                is ApiResult.Ok -> withContext(Dispatchers.IO) { r.value.use { it.bytes() } }
-                is ApiResult.Err -> null
-            }
-        }
-        tts.preferServer = cfg.serverTts && cfg.serverUrl.isNotBlank()
         appScope.launch {
             settings.flow.collect { s ->
                 cfg = s
                 serverUrl = s.serverUrl
                 token = s.token
-                tts.preferServer = s.serverTts && s.serverUrl.isNotBlank()
             }
         }
     }

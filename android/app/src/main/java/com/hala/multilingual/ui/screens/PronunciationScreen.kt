@@ -38,20 +38,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.hala.multilingual.AppContainer
 import com.hala.multilingual.data.local.CourseEntity
-import com.hala.multilingual.data.remote.ApiResult
-import com.hala.multilingual.data.remote.PronResp
 import com.hala.multilingual.domain.LessonContent
 import com.hala.multilingual.domain.Languages
 import com.hala.multilingual.domain.PronunciationResult
 import com.hala.multilingual.domain.Steps
 import com.hala.multilingual.domain.TextMatch
-import com.hala.multilingual.domain.WordResult
 import com.hala.multilingual.domain.WordStatus
 import com.hala.multilingual.domain.gloss
-import com.hala.multilingual.speech.RecordResult
 import com.hala.multilingual.speech.SpeakStatus
-import com.hala.multilingual.ui.AiState
-import com.hala.multilingual.ui.ENGINE_SERVER_PRON
 import com.hala.multilingual.ui.Heard
 import com.hala.multilingual.ui.LocalContainer
 import com.hala.multilingual.ui.VoiceInput
@@ -73,11 +67,8 @@ import com.hala.multilingual.ui.components.pronunciationAdvice
 import com.hala.multilingual.ui.display
 import com.hala.multilingual.ui.halaSwitchColors
 import com.hala.multilingual.ui.halaViewModel
-import com.hala.multilingual.ui.loadAiState
-import com.hala.multilingual.ui.pronReady
 import com.hala.multilingual.ui.rememberMicPermission
 import com.hala.multilingual.ui.speakProblem
-import com.hala.multilingual.ui.sttReady
 import com.hala.multilingual.ui.theme.HalaColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -87,10 +78,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
-import kotlin.math.roundToInt
 
 class PronunciationViewModel(private val c: AppContainer, private val idArg: String) : ViewModel() {
 
@@ -102,8 +89,6 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         val isWord: Boolean,
         val alternatives: List<String>,
     )
-
-    enum class Engine { ANDROID, SERVER_STT, SERVER_PRON }
 
     data class Ui(
         val loaded: Boolean = false,
@@ -120,7 +105,6 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         val autoRetry: Boolean = true,
         val best: Map<Int, Int> = emptyMap(),
         val message: String? = null,
-        val ai: AiState = AiState.Unknown,
         val xpGained: Int = 0,
     )
 
@@ -149,10 +133,6 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
                 )
             }
         }
-        viewModelScope.launch {
-            val st = c.loadAiState()
-            _ui.update { it.copy(ai = st) }
-        }
     }
 
     private fun alternativesOf(reading: String): List<String> = if (reading.isBlank()) emptyList() else listOf(reading)
@@ -171,27 +151,6 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
     }
 
     // ───────────────────────── Bộ nhận dạng / chấm điểm ─────────────────────────
-
-    private fun pickEngine(ai: AiState): Engine = when {
-        c.cfg.serverStt && ai.pronReady -> Engine.SERVER_PRON
-        c.cfg.serverStt && ai.sttReady -> Engine.SERVER_STT
-        else -> Engine.ANDROID
-    }
-
-    private fun providerOf(ai: AiState, pron: Boolean): String {
-        val ready = ai as? AiState.Ready ?: return "máy chủ"
-        val info = if (pron) ready.status.ai.pronunciation else ready.status.ai.stt
-        return info.provider?.takeIf { it.isNotBlank() } ?: "máy chủ"
-    }
-
-    private fun labelOf(engine: Engine, ai: AiState): String = when (engine) {
-        Engine.ANDROID -> "Android STT — ước lượng theo văn bản"
-        Engine.SERVER_STT -> "STT của máy chủ (${providerOf(ai, false)}) — ước lượng theo văn bản"
-        Engine.SERVER_PRON -> "Chấm phát âm của máy chủ (${providerOf(ai, true)})"
-    }
-
-    /** Nhãn bộ chấm điểm sẽ được dùng ở lượt nói kế tiếp (hiển thị trung thực cho người dùng). */
-    fun currentEngineLabel(ai: AiState): String = labelOf(pickEngine(ai), ai)
 
     fun androidSttAvailable(): Boolean = c.stt.isAvailable()
 
@@ -242,70 +201,22 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         val s = _ui.value
         val item = s.items.getOrNull(s.index) ?: return
         val lang = s.lesson?.lang ?: return
-        val engine = pickEngine(s.ai)
         _ui.update { it.copy(result = null, message = null, extraScores = null) }
-        when (engine) {
-            Engine.SERVER_PRON -> voice.startCapture { rec -> onRecorded(item, lang, rec) }
-            Engine.SERVER_STT -> voice.start(lang, useServer = true) { heard -> onHeard(item, lang, heard, engine) }
-            Engine.ANDROID -> voice.start(lang, useServer = false) { heard -> onHeard(item, lang, heard, engine) }
-        }
+        voice.start(lang) { heard -> onHeard(item, lang, heard) }
     }
 
     private fun fail(message: String) = _ui.update { it.copy(message = message, evaluating = false) }
 
-    private fun onHeard(item: Item, lang: String, heard: Heard, engine: Engine) {
+    private fun onHeard(item: Item, lang: String, heard: Heard) {
         when (heard) {
             is Heard.Failed -> fail(heard.message)
             is Heard.Text -> {
                 val spaced = Languages.get(lang).spaced
                 val hypotheses = (listOf(heard.text) + heard.alternatives.take(2)).distinct()
                 val r = hypotheses.map { TextMatch.analyze(item.text, it, spaced, item.alternatives) }.maxBy { it.score }
-                applyResult(item, lang, r, heard.engine, labelOf(engine, _ui.value.ai), null)
+                applyResult(item, lang, r, heard.engine, ENGINE_LABEL, null)
             }
         }
-    }
-
-    private fun onRecorded(item: Item, lang: String, rec: RecordResult) {
-        when (rec) {
-            RecordResult.Silent -> fail("Không nghe thấy giọng nói. Hãy bấm micro rồi nói to, rõ hơn.")
-            is RecordResult.Failed -> fail(rec.message)
-            is RecordResult.Ok -> viewModelScope.launch {
-                _ui.update { it.copy(evaluating = true) }
-                val plain = "text/plain".toMediaType()
-                val audio = MultipartBody.Part.createFormData("audio", "speech.wav", rec.wav.toRequestBody("audio/wav".toMediaType()))
-                val r = c.net.call { pronunciation(audio, lang.toRequestBody(plain), item.text.toRequestBody(plain)) }
-                when (r) {
-                    is ApiResult.Ok -> {
-                        val resp = r.value
-                        // Engine "text-diff" chỉ so khớp từ (không đo được độ trôi chảy) nên không hiển thị điểm trôi chảy.
-                        val extra = if (resp.engine == "text-diff") {
-                            "Chính xác ${resp.accuracy.roundToInt()} · Đầy đủ ${resp.completeness.roundToInt()} · so khớp văn bản, chưa chấm âm vị"
-                        } else {
-                            "Chính xác ${resp.accuracy.roundToInt()} · Trôi chảy ${resp.fluency.roundToInt()} · Đầy đủ ${resp.completeness.roundToInt()}"
-                        }
-                        applyResult(item, lang, fromServer(resp), ENGINE_SERVER_PRON, labelOf(Engine.SERVER_PRON, _ui.value.ai), extra)
-                    }
-                    is ApiResult.Err -> fail(r.display(c.cfg.guest))
-                }
-                _ui.update { it.copy(evaluating = false) }
-            }
-        }
-    }
-
-    private fun fromServer(resp: PronResp): PronunciationResult {
-        val words = resp.words.map { w ->
-            val acc = w.accuracy
-            val status = when {
-                w.errorType.equals("Omission", ignoreCase = true) -> WordStatus.MISSING
-                w.errorType.equals("Mispronunciation", ignoreCase = true) -> if (acc >= 50) WordStatus.CLOSE else WordStatus.WRONG
-                w.errorType.equals("Insertion", ignoreCase = true) -> WordStatus.CLOSE
-                acc >= 80 -> WordStatus.OK
-                acc >= 50 -> WordStatus.CLOSE
-                else -> WordStatus.WRONG
-            }
-            WordResult(w.word, if (status == WordStatus.OK) w.word else null, status, acc / 100.0)
-        }
-        return PronunciationResult(resp.overall.roundToInt().coerceIn(0, 100), words, emptyList(), resp.recognizedText)
     }
 
     private fun applyResult(item: Item, lang: String, r: PronunciationResult, engineKey: String, label: String, extra: String?) {
@@ -381,6 +292,7 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
 
     private companion object {
         const val MAX_TRIES = 3
+        const val ENGINE_LABEL = "Android STT — ước lượng theo văn bản"
     }
 }
 
@@ -431,9 +343,7 @@ fun PronunciationScreen(nav: NavHostController, id: String) {
             ui.result?.isGood == true -> RabbitState.HAPPY
             else -> RabbitState.IDLE
         }
-        val engineWillUse = vm.currentEngineLabel(ui.ai)
-        val androidEngine = engineWillUse.startsWith("Android")
-        val sttMissing = androidEngine && !vm.androidSttAvailable()
+        val sttMissing = !vm.androidSttAvailable()
         val onMic = { if (!mic.granted) mic.request() else vm.toggleMic() }
 
         Column(
@@ -575,13 +485,8 @@ fun PronunciationScreen(nav: NavHostController, id: String) {
                     Switch(checked = ui.autoRetry, onCheckedChange = { vm.setAutoRetry(it) }, colors = halaSwitchColors())
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("Bộ chấm điểm: $engineWillUse", style = MaterialTheme.typography.labelMedium, color = HalaColors.Cyan)
                 Text(
-                    if (androidEngine || engineWillUse.contains("ước lượng")) {
-                        "Điểm là ước lượng dựa trên chữ mà bộ nhận dạng nghe được, không phải chấm âm vị. Hãy nói ở nơi yên tĩnh, cách micro một gang tay."
-                    } else {
-                        "Điểm do dịch vụ chấm phát âm của máy chủ tính theo từng âm."
-                    },
+                    "Điểm là ước lượng dựa trên chữ mà bộ nhận dạng nghe được, không phải chấm âm vị. Hãy nói ở nơi yên tĩnh, cách micro một gang tay.",
                     style = MaterialTheme.typography.labelSmall,
                     color = HalaColors.TextDim,
                 )

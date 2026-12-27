@@ -54,6 +54,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import com.hala.multilingual.domain.gloss
+import com.hala.multilingual.domain.Brain
+import com.hala.multilingual.data.remote.ChatReply
 import com.hala.multilingual.ui.ReportAiButton
 import com.hala.multilingual.AppContainer
 import com.hala.multilingual.data.local.ChatMessageEntity
@@ -91,7 +94,6 @@ import com.hala.multilingual.ui.llmReady
 import com.hala.multilingual.ui.loadAiState
 import com.hala.multilingual.ui.rememberMicPermission
 import com.hala.multilingual.ui.speakProblem
-import com.hala.multilingual.ui.sttReady
 import com.hala.multilingual.ui.theme.HalaColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -282,10 +284,44 @@ class ChatViewModel(private val c: AppContainer) : ViewModel() {
         )
     }
 
+    /** Câu thỏ vừa nói trong phiên hiện tại. */
+    private fun lastBot(): String? = _ui.value.bubbles.lastOrNull { !it.fromUser && !it.old }?.text
+
+    /** Trả lời bằng bộ não có sẵn nếu chắc chắn; null = cần hỏi AI. */
+    private suspend fun brainReply(req: ChatReq, previous: String?): ChatResponse? {
+        val lessons = c.content.allLessons(req.targetLang)
+        val step = if (req.start) {
+            // Chủ đề riêng mà không có bài khớp thì để AI mở đầu, trừ khi AI không dùng được.
+            val turn = (0..999).random()
+            val topic = req.scenario.takeIf { it != "free_talk" }
+            Brain.opening(lessons, req.level, turn, topic)
+                ?: if (_ui.value.ai.llmReady && c.cfg.loggedIn) null else Brain.opening(lessons, req.level, turn)
+        } else {
+            Brain.follow(lessons, req.message, previous, req.level)
+        } ?: return null
+        return ChatResponse(
+            reply = ChatReply(
+                text = step.bot.text,
+                reading = step.bot.reading,
+                translation = step.bot.tr.gloss(req.sourceLang),
+                tip = "Trả lời từ bài học có sẵn, không tốn lượt AI.",
+            ),
+            suggestions = listOfNotNull(step.next?.let { Suggestion(it.text, it.tr.gloss(req.sourceLang)) }),
+        )
+    }
+
     private fun request(req: ChatReq, temp: Bubble?, spoken: Boolean) {
         requestJob?.cancel()
+        val previous = if (req.start) null else lastBot()
         _ui.update { it.copy(thinking = true, message = null, notConfigured = false) }
         requestJob = viewModelScope.launch {
+            val local = brainReply(req, previous)
+            if (local != null) {
+                onReply(temp, local, spoken)
+                return@launch
+            }
+            @Suppress("NAME_SHADOWING")
+            val req = req.copy(previous = previous)
             when (val r = c.net.call { chat(req) }) {
                 is ApiResult.Ok -> onReply(temp, r.value, spoken)
                 is ApiResult.Err -> _ui.update { s ->
@@ -359,8 +395,7 @@ class ChatViewModel(private val c: AppContainer) : ViewModel() {
         c.tts.stop()
         speakJob?.cancel()
         viewModelScope.launch {
-            val server = c.cfg.serverStt && _ui.value.ai.sttReady
-            voice.start(course.targetLang, useServer = server) { heard ->
+            voice.start(course.targetLang) { heard ->
                 when (heard) {
                     is Heard.Failed -> _ui.update { it.copy(message = heard.message) }
                     is Heard.Text -> send(heard.text, byVoice = true, confidence = heard.confidence?.toDouble())
@@ -398,8 +433,7 @@ class ChatViewModel(private val c: AppContainer) : ViewModel() {
             }
             while (tries < MAX_TRIES) {
                 setPractice(Practice(target, tries, last, PracticeStatus.LISTENING))
-                val server = c.cfg.serverStt && _ui.value.ai.sttReady
-                when (val heard = voice.listen(lang, server)) {
+                when (val heard = voice.listen(lang)) {
                     is Heard.Failed -> {
                         setPractice(Practice(target, tries, last, PracticeStatus.STOPPED, heard.message))
                         return@launch

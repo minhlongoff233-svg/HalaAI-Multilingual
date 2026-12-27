@@ -36,8 +36,6 @@ data class AppSettings(
     val activeCourseId: Long = 0,
     val ttsRate: Float = 1f,
     val ttsPitch: Float = 1.1f,
-    val serverTts: Boolean = false,
-    val serverStt: Boolean = false,
     val dailyGoal: Int = 50,
     /** mã ngôn ngữ → tên giọng TextToSpeech người dùng đã chọn. */
     val voices: Map<String, String> = emptyMap(),
@@ -66,8 +64,6 @@ class SettingsStore(private val context: Context, private val json: Json) {
                 activeCourseId = p[ACTIVE_COURSE] ?: 0L,
                 ttsRate = p[TTS_RATE] ?: 1f,
                 ttsPitch = p[TTS_PITCH] ?: 1.1f,
-                serverTts = p[SERVER_TTS] ?: false,
-                serverStt = p[SERVER_STT] ?: false,
                 dailyGoal = p[DAILY_GOAL] ?: 50,
                 voices = runCatching { json.decodeFromString<Map<String, String>>(p[VOICES] ?: "{}") }.getOrDefault(emptyMap()),
             )
@@ -117,8 +113,6 @@ class SettingsStore(private val context: Context, private val json: Json) {
         val ACTIVE_COURSE = longPreferencesKey("active_course")
         val TTS_RATE = floatPreferencesKey("tts_rate")
         val TTS_PITCH = floatPreferencesKey("tts_pitch")
-        val SERVER_TTS = booleanPreferencesKey("server_tts")
-        val SERVER_STT = booleanPreferencesKey("server_stt")
         val DAILY_GOAL = intPreferencesKey("daily_goal")
         val VOICES = stringPreferencesKey("voices_json")
     }
