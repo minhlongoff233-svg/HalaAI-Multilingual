@@ -1,5 +1,6 @@
 package com.hala.multilingual.ui.screens
 
+import com.hala.multilingual.ui.YouTubeDialog
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -183,10 +184,13 @@ fun LessonDetailScreen(nav: NavHostController, lessonId: String) {
     val favorites by vm.favorites.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(0) }
+    var youtube by remember { mutableStateOf(false) }
 
     val lesson = ui.lesson
     val expl = ui.course?.sourceLang ?: "vi"
     val mask = progress?.stepsMask ?: 0
+
+    if (youtube && lesson != null) YouTubeDialog(lesson, expl) { youtube = false }
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
@@ -261,6 +265,8 @@ fun LessonDetailScreen(nav: NavHostController, lessonId: String) {
                     )
                     Spacer(Modifier.height(12.dp))
                     NeonButton("Mở video bài học", { nav.navigate(Routes.video(lesson.id)) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Videocam)
+                    Spacer(Modifier.height(8.dp))
+                    NeonButton("Xem video YouTube", { vm.stopSpeech(); youtube = true }, Modifier.fillMaxWidth(), icon = Icons.Rounded.PlayArrow, filled = false)
                 }
                 else -> GlassCard(Modifier.fillMaxWidth(), glow = true) {
                     Text("Kiểm tra cuối bài", style = MaterialTheme.typography.titleMedium, color = Color.White)

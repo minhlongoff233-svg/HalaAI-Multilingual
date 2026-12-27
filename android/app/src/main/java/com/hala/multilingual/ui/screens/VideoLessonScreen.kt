@@ -1,5 +1,7 @@
 package com.hala.multilingual.ui.screens
 
+import com.hala.multilingual.ui.YouTubeDialog
+import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -323,6 +325,8 @@ private fun VideoPager(
     var autoNext by rememberSaveable { mutableStateOf(false) }
     var replayTick by rememberSaveable { mutableStateOf(0) }
     var controls by remember { mutableStateOf(false) }
+    var youtube by remember { mutableStateOf(false) }
+    if (youtube) YouTubeDialog(lesson, ui.expl) { youtube = false }
 
     val settled = pager.settledPage
 
@@ -454,6 +458,11 @@ private fun VideoPager(
                 RailButton(Icons.Rounded.Mic, "Luyện nói", onClick = {
                     vm.stopSpeech()
                     nav.navigate(Routes.pronunciation(lesson.id))
+                })
+                RailButton(Icons.Rounded.SmartDisplay, "YouTube", onClick = {
+                    paused = true
+                    vm.stopSpeech()
+                    youtube = true
                 })
                 RailButton(Icons.Rounded.Autorenew, "Tự chuyển", active = autoNext, onClick = { autoNext = !autoNext })
             }

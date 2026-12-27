@@ -8,7 +8,7 @@ var SHEET_NAME = 'Users';
 var REPORTS = 'Reports';
 var HEAD = ['id', 'email', 'name', 'salt', 'hash', 'token_ver', 'active', 'plan', 'created_at', 'usage_day', 'usage', 'reset_hash', 'reset_exp'];
 var DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-var LIMITS = { chat: 40, assess: 30, lesson_gen: 5, translate: 100, coach: 60 };
+var LIMITS = { chat: 40, assess: 30, lesson_gen: 5, translate: 100, coach: 60, video: 30 };
 var TOKEN_SECONDS = 7 * 24 * 3600;
 var HASH_ROUNDS = 1000;
 
@@ -131,6 +131,7 @@ function route_(method, path, body, req) {
   if (key === 'POST v1/report') return report_(user, body);
   if (key === 'GET v1/me') return me_(user);
   if (key === 'POST v1/chat') return chat_(user, body);
+  if (key === 'POST v1/videos') return videos_(user, body);
   if (key === 'POST v1/coach') return coach_(user, body);
   if (key === 'POST v1/pronunciation') return pron_(user, body);
   if (key === 'POST v1/translate') return translate_(user, body);
@@ -588,6 +589,60 @@ function chat_(user, b) {
       return { text: str_(s.text, 200), translation: str_(s.translation, 200) };
     }).filter(function (s) { return s.text; })
   };
+}
+
+/* ---------- Video bài học từ YouTube ---------- */
+// Cần thêm dịch vụ "YouTube Data API v3" trong trình soạn Apps Script (Dịch vụ → +).
+var VIDEO_KINDS = { lesson: ['lesson for beginners', false], conversation: ['conversation practice', false],
+  pronunciation: ['pronunciation', false], grammar: ['grammar explained', false], vocabulary: ['vocabulary', false],
+  song: ['songs with lyrics to learn', true], story: ['cartoon stories with subtitles', true] };
+var VIDEO_DAYS = 30;
+
+function videos_(user, b) {
+  var src = lang_(b.source_lang), tgt = lang_(b.target_lang), level = level_(b.level), topic = str_(b.topic, 80);
+  var kind = VIDEO_KINDS.hasOwnProperty(b.kind) ? b.kind : 'lesson';
+  var key = [b.source_lang, b.target_lang, kind, level.charAt(0), topic.toLowerCase()].join('|');
+  var saved = videoCache_(key);
+  if (saved) return { items: saved };
+  if (typeof YouTube === 'undefined') fail_(503, 'VIDEO_NOT_CONFIGURED', 'Máy chủ chưa bật YouTube Data API.');
+  spend_(user, 'video');
+  var spec = VIDEO_KINDS[kind];
+  var q = (spec[1] ? '' : 'learn ') + tgt + ' ' + spec[0] + ' ' + topic + (spec[1] || kind !== 'lesson' ? '' : ' ' + level);
+  var found;
+  try {
+    found = YouTube.Search.list('snippet', { q: q, type: 'video', maxResults: 10, safeSearch: 'strict', videoEmbeddable: 'true',
+      videoSyndicated: 'true', relevanceLanguage: spec[1] ? b.target_lang : b.source_lang });
+  } catch (e) {
+    console.warn('YouTube: ' + e);
+    fail_(502, 'VIDEO_ERROR', 'Không tìm được video lúc này (có thể đã hết lượt tìm trong ngày).');
+  }
+  var items = arr_(found.items).map(function (v) {
+    return { id: String(v.id && v.id.videoId || ''), title: plain_(v.snippet.title), channel: plain_(v.snippet.channelTitle) };
+  }).filter(function (v) { return /^[A-Za-z0-9_\-]{11}$/.test(v.id); });
+  if (items.length) storeVideos_(key, items);
+  return { items: items };
+}
+
+function plain_(s) {
+  return String(s || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').slice(0, 150);
+}
+
+/** Lưu kết quả để không tốn lượt tìm; theo quy định của YouTube chỉ giữ tối đa 30 ngày. */
+function videoCache_(key) {
+  var rows = tab_('Videos', ['key', 'time', 'items']).getDataRange().getValues();
+  for (var i = rows.length - 1; i > 0; i--) {
+    if (String(rows[i][0]).replace(/^'/, '') !== key) continue;
+    return now_() - Number(rows[i][1]) < VIDEO_DAYS * 86400 ? JSON.parse(rows[i][2]) : null;
+  }
+  return null;
+}
+
+function storeVideos_(key, items) {
+  locked_(function () {
+    var sh = tab_('Videos', ['key', 'time', 'items']), rows = sh.getDataRange().getValues();
+    for (var i = rows.length - 1; i > 0; i--) if (String(rows[i][0]).replace(/^'/, '') === key) sh.deleteRow(i + 1);
+    sh.appendRow([safe_(key), String(now_()), JSON.stringify(items)]);
+  });
 }
 
 /* ---------- Chấm phát âm ---------- */

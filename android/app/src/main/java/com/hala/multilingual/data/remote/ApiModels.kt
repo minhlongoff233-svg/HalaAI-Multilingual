@@ -265,3 +265,19 @@ data class CoachReq(
 
 @Serializable
 data class CoachRes(val text: String = "", val tip: String = "")
+
+/** Video YouTube theo bài học. */
+@Serializable
+data class VideoReq(
+    @SerialName("source_lang") val sourceLang: String,
+    @SerialName("target_lang") val targetLang: String,
+    val level: String,
+    val topic: String,
+    val kind: String,
+)
+
+@Serializable
+data class VideoItem(val id: String, val title: String = "", val channel: String = "")
+
+@Serializable
+data class VideoRes(val items: List<VideoItem> = emptyList())

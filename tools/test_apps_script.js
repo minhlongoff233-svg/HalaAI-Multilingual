@@ -4,10 +4,11 @@ function unq(v){v=String(v);return v.startsWith("'")?v.slice(1):v}
 const mk=data=>({setFrozenRows(){},getMaxRows:()=>1000,getLastRow:()=>data.length,
  appendRow(r){data.push(r.map(unq))},deleteRow(n){data.splice(n-1,1)},getDataRange:()=>({getValues:()=>data}),
  getRange:(row)=>({setNumberFormat(){},setValues(v){data[row-1]=v[0].map(unq)}})});
-const sheets={Users:mk(rows)},reports=[],devices=[],fraud=[];
-const ss={getSheetByName:n=>sheets[n]||null,insertSheet:n=>(sheets[n]=mk(n==='Reports'?reports:n==='Devices'?devices:n==='Fraud'?fraud:rows)),getId:()=>'sid'};
+const sheets={Users:mk(rows)},reports=[],devices=[],fraud=[],videos=[];let searches=0;
+const ss={getSheetByName:n=>sheets[n]||null,insertSheet:n=>(sheets[n]=mk(n==='Reports'?reports:n==='Devices'?devices:n==='Fraud'?fraud:n==='Videos'?videos:rows)),getId:()=>'sid'};
 const signed=b=>[...b].map(x=>x>127?x-256:x);
-const ctx={console:{log(){},warn(){},error:console.error},Logger:{log(){}},
+const YouTube={Search:{list:()=>{searches++;return{items:[{id:{videoId:'abcdefghijk'},snippet:{title:'A &amp; B',channelTitle:'C'}},{id:{videoId:'bad'},snippet:{title:'x',channelTitle:'y'}}]}}}};
+const ctx={YouTube,console:{log(){},warn(){},error:console.error},Logger:{log(){}},
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]??null,setProperty:(k,v)=>{props[k]=v}})},
  CacheService:{getScriptCache:()=>({get:k=>cache[k]??null,put:(k,v)=>{cache[k]=v},remove:k=>{delete cache[k]}})},
  LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
@@ -48,6 +49,10 @@ assert.equal(r.status,200);assert.equal(r.body.reply.mood,'vui');assert.deepEqua
 r=call('POST','v1/coach',{explain_lang:'vi',target_lang:'en',level:'A0',sentence:'Hello, my name is Lan',heard:'hello',missed:['my','name'],anger:3,previous:[]},{token});
 assert.ok(r.status===200||r.status===502,JSON.stringify(r));
 assert.equal(call('POST','v1/coach',{explain_lang:'vi',target_lang:'en',sentence:''},{token}).status,422);
+const vq={source_lang:'vi',target_lang:'en',level:'A0',topic:'Greetings',kind:'song'};
+r=call('POST','v1/videos',vq,{token});assert.equal(r.status,200);assert.deepEqual(r.body.items,[{id:'abcdefghijk',title:'A & B',channel:'C'}]);
+assert.equal(call('POST','v1/videos',vq,{token}).body.items.length,1);assert.equal(searches,1);
+assert.equal(call('POST','v1/videos',vq).status,401);
 geminiMode='pron';r=call('POST','v1/pronunciation',{lang:'en',reference_text:'hi',audio:'QUJD'.repeat(50)},{token});
 assert.equal(r.status,200);assert.equal(r.body.overall,100);assert.equal(r.body.words[0].error_type,'Omission');
 assert.equal(call('POST','v1/pronunciation',{lang:'en',reference_text:'hi',audio:'x'},{token}).status,422);
