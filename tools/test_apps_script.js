@@ -44,6 +44,9 @@ assert(!JSON.stringify(r).includes('k'.repeat(30)));
 for(let i=0;i<4;i++){r=call('POST','v1/chat',chat,{token});assert.equal(r.status,200);assert.equal(r.body.reply.text,'hi')}
 r=call('POST','v1/chat',{...chat,memory:['Tên là Nam'],friendship:99,jokes:['carrot']},{token});
 assert.equal(r.status,200);assert.equal(r.body.reply.mood,'vui');assert.deepEqual(r.body.memory,[]);assert.equal(r.body.joke,'');
+r=call('POST','v1/coach',{explain_lang:'vi',target_lang:'en',level:'A0',sentence:'Hello, my name is Lan',heard:'hello',missed:['my','name'],anger:3,previous:[]},{token});
+assert.ok(r.status===200||r.status===502,JSON.stringify(r));
+assert.equal(call('POST','v1/coach',{explain_lang:'vi',target_lang:'en',sentence:''},{token}).status,422);
 geminiMode='pron';r=call('POST','v1/pronunciation',{lang:'en',reference_text:'hi',audio:'QUJD'.repeat(50)},{token});
 assert.equal(r.status,200);assert.equal(r.body.overall,100);assert.equal(r.body.words[0].error_type,'Omission');
 assert.equal(call('POST','v1/pronunciation',{lang:'en',reference_text:'hi',audio:'x'},{token}).status,422);

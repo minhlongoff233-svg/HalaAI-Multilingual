@@ -118,6 +118,7 @@ class AppContainer(val app: Application) {
             "tinh_nghich", "tu_hao", "vui" -> 1.03f to 0.06f
             "dong_cam", "ngai_ngung" -> 0.9f to -0.05f
             "gian_doi" -> 0.95f to -0.1f
+            "cau_gian" -> 1.12f to 0.15f
             else -> 1f to 0f
         }
         return tts.speak(text, lang, rate * speed, s.ttsPitch + tone, s.voices[lang])

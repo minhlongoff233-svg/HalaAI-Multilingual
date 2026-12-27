@@ -62,6 +62,7 @@ enum class RabbitMood(
     val bounce: Float = 0f,
     val wiggle: Float = 0f,
     val squint: Float = 0f,
+    val shake: Float = 0f,
 ) {
     NEUTRAL("", ""),
     HAPPY("vui", "😊 Thỏ đang vui", bounce = 3f),
@@ -72,6 +73,7 @@ enum class RabbitMood(
     SULKY("gian_doi", "😤 Thỏ hơi giận dỗi", tilt = 0.09f, droop = 14f, squint = 0.35f),
     SHY("ngai_ngung", "☺️ Thỏ ngại ngùng", tilt = -0.07f, droop = 12f, squint = 0.45f),
     PROUD("tu_hao", "🥳 Thỏ tự hào về bạn", bounce = 6f),
+    ANGRY("cau_gian", "😠 Thỏ đang cáu", tilt = 0.05f, bounce = 4f, wiggle = 16f, squint = 0.5f, shake = 5f),
     CARING("dong_cam", "🤗 Thỏ đang đồng cảm", tilt = 0.04f, droop = 8f, squint = 0.2f);
 
     companion object {
@@ -251,6 +253,7 @@ fun RabbitTeacher(state: RabbitState, modifier: Modifier = Modifier, pulse: Int 
         pose.earR = earPerk * 7f * sin(t * 2.0f + 1.7f) + talkK * 3f * sin(t * 7.3f + 0.8f)
         pose.wave = waveK * 0.5f * sin(t * 9f)
         pose.dy -= mood.bounce * abs(sin(t * 4.5f))
+        pose.dx += mood.shake * sin(t * 26f)
         pose.earL += mood.wiggle * sin(t * 9f) - droop
         pose.earR += -mood.wiggle * sin(t * 9f) + droop
 

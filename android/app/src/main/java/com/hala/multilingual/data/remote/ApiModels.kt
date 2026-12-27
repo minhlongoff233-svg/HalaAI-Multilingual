@@ -249,3 +249,19 @@ data class SyncPushReq(
 
 @Serializable
 data class SyncPushResp(val accepted: Map<String, Int> = emptyMap(), val skipped: Int = 0)
+
+/** Thỏ phản ứng khi đọc sai trong đối thoại theo bài. */
+@Serializable
+data class CoachReq(
+    @SerialName("explain_lang") val explainLang: String,
+    @SerialName("target_lang") val targetLang: String,
+    val level: String,
+    val sentence: String,
+    val heard: String,
+    val missed: List<String>,
+    val anger: Int,
+    val previous: List<String>,
+)
+
+@Serializable
+data class CoachRes(val text: String = "", val tip: String = "")

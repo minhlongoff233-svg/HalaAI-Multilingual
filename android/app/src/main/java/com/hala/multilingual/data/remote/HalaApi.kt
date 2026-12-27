@@ -35,6 +35,9 @@ interface HalaApi {
     @GET("v1/me")
     suspend fun me(): MeResponse
 
+    @POST("v1/coach")
+    suspend fun coach(@Body req: CoachReq): CoachRes
+
     @POST("v1/chat")
     suspend fun chat(@Body body: ChatReq): ChatResponse
 

@@ -1,5 +1,10 @@
 package com.hala.multilingual.ui.screens
 
+import kotlinx.coroutines.withTimeoutOrNull
+import com.hala.multilingual.ui.components.RabbitMood
+import com.hala.multilingual.domain.RabbitScold
+import com.hala.multilingual.data.remote.CoachReq
+import com.hala.multilingual.data.remote.ApiResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,6 +113,9 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
         val result: PronunciationResult? = null,
         val tries: Int = 0,
         val coaching: Boolean = false,
+        /** Lời thỏ trêu / dỗi / cáu bằng ngôn ngữ giải thích. */
+        val reaction: String = "",
+        val mood: String = "",
         val message: String? = null,
         val xpGained: Int = 0,
         val expl: String = "vi",
@@ -126,6 +134,9 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
     private var flowJob: Job? = null
     private var coachJob: Job? = null
     private var speakJob: Job? = null
+    /** Số lần đọc sai liên tiếp: càng nhiều thỏ càng dỗi rồi cáu. */
+    private var fails = 0
+    private val said = ArrayDeque<String>()
 
     init {
         loadLesson(first = true)
@@ -182,7 +193,8 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
     fun restart() {
         if (_ui.value.lesson == null) return
         stopAll()
-        _ui.update { it.copy(step = 0, turns = emptyList(), result = null, tries = 0, coaching = false, message = null, xpGained = 0) }
+        fails = 0
+        _ui.update { it.copy(reaction = "", mood = "", step = 0, turns = emptyList(), result = null, tries = 0, coaching = false, message = null, xpGained = 0) }
         flowJob = viewModelScope.launch { advance() }
     }
 
@@ -208,7 +220,7 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
             val line = s.lines[s.step]
             val role = roleOf(s.lines, s.step)
             if (role == s.me) {
-                _ui.update { it.copy(phase = Phase.MINE, result = null, tries = 0) }
+                _ui.update { it.copy(phase = Phase.MINE, result = null, tries = 0, reaction = "", mood = "") }
                 return
             }
             _ui.update { it.copy(phase = Phase.BOT, turns = it.turns + Turn(line, role, false, null)) }
@@ -296,6 +308,14 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
     private fun acceptTurn(line: Sentence, score: Int) {
         flowJob?.cancel()
         flowJob = viewModelScope.launch {
+            val wasUpset = fails >= 2 && score >= PASS
+            if (score >= PASS) fails = 0
+            if (wasUpset) {
+                val expl = _ui.value.expl
+                val text = RabbitScold.forgive(expl)
+                _ui.update { it.copy(reaction = text, mood = RabbitMood.PROUD.code) }
+                c.say(text, expl, mood = RabbitMood.PROUD.code)
+            }
             delay(900L)
             _ui.update { it.copy(turns = it.turns + Turn(line, it.me, true, score), step = it.step + 1) }
             advance()
@@ -314,15 +334,27 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
 
     private fun coach(line: Sentence, lang: String, r: PronunciationResult, tries: Int) {
         val spaced = Languages.get(lang).spaced
+        val missed = if (spaced) r.words.filter { it.status != WordStatus.OK }.map { it.expected }.distinct() else emptyList()
+        fails++
+        val anger = RabbitScold.anger(fails)
+        val mood = when (anger) {
+            1 -> RabbitMood.PLAYFUL
+            2 -> RabbitMood.SULKY
+            else -> RabbitMood.ANGRY
+        }.code
         coachJob?.cancel()
         coachJob = viewModelScope.launch {
-            _ui.update { it.copy(coaching = true) }
+            _ui.update { it.copy(coaching = true, reaction = "", mood = mood) }
             try {
-                if (spaced) {
-                    for (w in r.words.filter { it.status != WordStatus.OK }.map { it.expected }.distinct().take(3)) {
-                        if (c.say(w, lang, slow = true) != SpeakStatus.OK) return@launch
-                        delay(300L)
-                    }
+                val expl = _ui.value.expl
+                val reaction = react(line, lang, r, missed, anger)
+                _ui.update { it.copy(reaction = reaction.text + "\n👉 " + reaction.tip) }
+                // Thỏ nói bằng ngôn ngữ giải thích, rồi đọc mẫu bằng ngôn ngữ đang học.
+                if (c.say(reaction.text + " " + reaction.tip, expl, mood = mood) == SpeakStatus.CANCELLED) return@launch
+                delay(250L)
+                for (w in missed.take(3)) {
+                    if (c.say(w, lang, slow = true) != SpeakStatus.OK) return@launch
+                    delay(300L)
                 }
                 if (c.say(line.text, lang, slow = true) != SpeakStatus.OK) return@launch
             } finally {
@@ -335,6 +367,19 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
                 _ui.update { it.copy(message = "Đã thử $MAX_TRIES lần. Bấm «Tiếp tục» để sang câu sau hoặc luyện thêm.") }
             }
         }
+    }
+
+    /** Ưu tiên lời do AI nghĩ ra; không được thì dùng lời ghép sẵn trên máy. */
+    private suspend fun react(line: Sentence, lang: String, r: PronunciationResult, missed: List<String>, anger: Int): RabbitScold.Line {
+        val expl = _ui.value.expl
+        val online = if (!c.hasServer) null else withTimeoutOrNull(AI_WAIT_MS) {
+            val req = CoachReq(expl, lang, _ui.value.lesson?.level ?: "A1", line.text, r.recognized, missed.take(8), anger, said.toList())
+            (c.net.call { coach(req) } as? ApiResult.Ok)?.value?.takeIf { it.text.isNotBlank() }
+        }
+        val result = online?.let { RabbitScold.Line(it.text, it.tip) } ?: RabbitScold.line(expl, lang, missed, anger, said.toList())
+        said.addFirst(result.text)
+        while (said.size > 4) said.removeLast()
+        return result
     }
 
     fun stopAll() {
@@ -352,6 +397,7 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
     private companion object {
         const val PASS = 70
         const val MAX_TRIES = 3
+        const val AI_WAIT_MS = 9_000L
     }
 }
 
@@ -379,7 +425,7 @@ fun RolePlayPane() {
             if (ui.me.isBlank()) {
                 "Đây là đối thoại có sẵn trong bài học (không phải AI). Hoạt động hoàn toàn trên thiết bị."
             } else {
-                "Đây là đối thoại có sẵn trong bài học — KHÔNG phải AI. Thỏ đọc vai còn lại, bạn đọc vai «${ui.me}»."
+                "Đây là đối thoại có sẵn trong bài học — KHÔNG phải AI. Thỏ đọc vai còn lại, bạn đọc vai «${ui.me}». Đọc sai là thỏ trêu đó!"
             },
             tone = Tone.Info,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -436,11 +482,13 @@ fun RolePlayPane() {
                                             when {
                                                 vstate.listening -> RabbitState.LISTENING
                                                 speaking -> RabbitState.TALKING
+                                                ui.coaching && ui.reaction.isBlank() -> RabbitState.THINKING
                                                 ui.result?.isGood == true -> RabbitState.HAPPY
                                                 else -> RabbitState.IDLE
                                             },
                                             Modifier.height(90.dp),
                                             pulse,
+                                            RabbitMood.of(ui.mood),
                                         )
                                         Spacer(Modifier.width(10.dp))
                                         Column(Modifier.weight(1f)) {
@@ -466,7 +514,8 @@ fun RolePlayPane() {
                                         Text(
                                             when {
                                                 !mic.granted -> "Bấm micro để cấp quyền"
-                                                ui.coaching -> "Thỏ đang đọc chậm phần cần luyện…"
+                                                ui.coaching && ui.reaction.isBlank() -> "Thỏ đang nghĩ xem nói gì với bạn…"
+                                                ui.coaching -> "Thỏ đang chỉ bạn cách đọc lại…"
                                                 vstate.listening && vstate.partial.isNotBlank() -> "Đang nghe: ${vstate.partial}"
                                                 vstate.listening -> "Hãy đọc to… (bấm lần nữa để dừng)"
                                                 else -> "Bấm micro và đọc câu trên"
@@ -475,6 +524,11 @@ fun RolePlayPane() {
                                             color = HalaColors.TextDim,
                                             textAlign = TextAlign.Center,
                                         )
+                                    }
+                                    if (ui.reaction.isNotBlank()) {
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(RabbitMood.of(ui.mood).label, style = MaterialTheme.typography.labelMedium, color = HalaColors.Yellow)
+                                        Text(ui.reaction, style = MaterialTheme.typography.bodyMedium, color = Color.White)
                                     }
                                     ui.result?.let { r ->
                                         Spacer(Modifier.height(6.dp))
