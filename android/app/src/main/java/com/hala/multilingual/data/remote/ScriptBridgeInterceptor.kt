@@ -27,7 +27,11 @@ const val SCRIPT_HOST = "script.google.com"
  * Google Apps Script chỉ có một địa chỉ, không đọc được header và luôn trả HTTP 200. Lớp này gói yêu cầu REST
  * thành một POST {method, path, body, token} rồi dựng lại phản hồi HTTP từ {status, body}.
  */
-class ScriptBridgeInterceptor(private val server: () -> String, private val token: () -> String) : Interceptor {
+class ScriptBridgeInterceptor(
+    private val server: () -> String,
+    private val token: () -> String,
+    private val device: () -> String = { "" },
+) : Interceptor {
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -38,6 +42,7 @@ class ScriptBridgeInterceptor(private val server: () -> String, private val toke
             put("path", path.substring(path.indexOf("/v1/") + 1))
             put("body", bodyJson(original.body))
             put("token", token())
+            device().takeIf { it.isNotEmpty() }?.let { put("device", it) }
         }.toString()
         val request = Request.Builder().url(server().trim()).post(envelope.toRequestBody(jsonType)).build()
 

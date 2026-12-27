@@ -1,10 +1,7 @@
 package com.hala.multilingual.ui.screens
 
-import kotlinx.coroutines.withTimeoutOrNull
+import com.hala.multilingual.ui.RabbitReactor
 import com.hala.multilingual.ui.components.RabbitMood
-import com.hala.multilingual.domain.RabbitScold
-import com.hala.multilingual.data.remote.CoachReq
-import com.hala.multilingual.data.remote.ApiResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -134,9 +131,7 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
     private var flowJob: Job? = null
     private var coachJob: Job? = null
     private var speakJob: Job? = null
-    /** Số lần đọc sai liên tiếp: càng nhiều thỏ càng dỗi rồi cáu. */
-    private var fails = 0
-    private val said = ArrayDeque<String>()
+    private val reactor = RabbitReactor(c)
 
     init {
         loadLesson(first = true)
@@ -193,7 +188,7 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
     fun restart() {
         if (_ui.value.lesson == null) return
         stopAll()
-        fails = 0
+        reactor.reset()
         _ui.update { it.copy(reaction = "", mood = "", step = 0, turns = emptyList(), result = null, tries = 0, coaching = false, message = null, xpGained = 0) }
         flowJob = viewModelScope.launch { advance() }
     }
@@ -308,13 +303,11 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
     private fun acceptTurn(line: Sentence, score: Int) {
         flowJob?.cancel()
         flowJob = viewModelScope.launch {
-            val wasUpset = fails >= 2 && score >= PASS
-            if (score >= PASS) fails = 0
-            if (wasUpset) {
-                val expl = _ui.value.expl
-                val text = RabbitScold.forgive(expl)
-                _ui.update { it.copy(reaction = text, mood = RabbitMood.PROUD.code) }
-                c.say(text, expl, mood = RabbitMood.PROUD.code)
+            val expl = _ui.value.expl
+            val forgive = if (score >= PASS) reactor.passed(expl) else null
+            if (forgive != null) {
+                _ui.update { it.copy(reaction = forgive, mood = RabbitMood.PROUD.code) }
+                c.say(forgive, expl, mood = RabbitMood.PROUD.code)
             }
             delay(900L)
             _ui.update { it.copy(turns = it.turns + Turn(line, it.me, true, score), step = it.step + 1) }
@@ -335,19 +328,13 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
     private fun coach(line: Sentence, lang: String, r: PronunciationResult, tries: Int) {
         val spaced = Languages.get(lang).spaced
         val missed = if (spaced) r.words.filter { it.status != WordStatus.OK }.map { it.expected }.distinct() else emptyList()
-        fails++
-        val anger = RabbitScold.anger(fails)
-        val mood = when (anger) {
-            1 -> RabbitMood.PLAYFUL
-            2 -> RabbitMood.SULKY
-            else -> RabbitMood.ANGRY
-        }.code
+        val mood = reactor.mood(r.score)
         coachJob?.cancel()
         coachJob = viewModelScope.launch {
             _ui.update { it.copy(coaching = true, reaction = "", mood = mood) }
             try {
                 val expl = _ui.value.expl
-                val reaction = react(line, lang, r, missed, anger)
+                val reaction = reactor.react(expl, lang, _ui.value.lesson?.level ?: "A1", line.text, r, missed)
                 _ui.update { it.copy(reaction = reaction.text + "\n👉 " + reaction.tip) }
                 // Thỏ nói bằng ngôn ngữ giải thích, rồi đọc mẫu bằng ngôn ngữ đang học.
                 if (c.say(reaction.text + " " + reaction.tip, expl, mood = mood) == SpeakStatus.CANCELLED) return@launch
@@ -369,19 +356,6 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    /** Ưu tiên lời do AI nghĩ ra; không được thì dùng lời ghép sẵn trên máy. */
-    private suspend fun react(line: Sentence, lang: String, r: PronunciationResult, missed: List<String>, anger: Int): RabbitScold.Line {
-        val expl = _ui.value.expl
-        val online = if (!c.hasServer) null else withTimeoutOrNull(AI_WAIT_MS) {
-            val req = CoachReq(expl, lang, _ui.value.lesson?.level ?: "A1", line.text, r.recognized, missed.take(8), anger, said.toList())
-            (c.net.call { coach(req) } as? ApiResult.Ok)?.value?.takeIf { it.text.isNotBlank() }
-        }
-        val result = online?.let { RabbitScold.Line(it.text, it.tip) } ?: RabbitScold.line(expl, lang, missed, anger, said.toList())
-        said.addFirst(result.text)
-        while (said.size > 4) said.removeLast()
-        return result
-    }
-
     fun stopAll() {
         flowJob?.cancel()
         coachJob?.cancel()
@@ -397,7 +371,6 @@ class RolePlayViewModel(private val c: AppContainer) : ViewModel() {
     private companion object {
         const val PASS = 70
         const val MAX_TRIES = 3
-        const val AI_WAIT_MS = 9_000L
     }
 }
 

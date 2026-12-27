@@ -1,5 +1,7 @@
 package com.hala.multilingual.ui.screens
 
+import com.hala.multilingual.ui.RabbitReactor
+import com.hala.multilingual.ui.components.RabbitMood
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -116,6 +118,8 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         val engineLabel: String = "",
         val extraScores: String? = null,
         val coaching: Boolean = false,
+        val reaction: String = "",
+        val mood: String = "",
         val tries: Int = 0,
         val autoRetry: Boolean = true,
         val best: Map<Int, Int> = emptyMap(),
@@ -140,6 +144,7 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
     private var coachJob: Job? = null
     private var speakJob: Job? = null
     private var stepDone = false
+    private val reactor = RabbitReactor(c)
 
     init {
         viewModelScope.launch {
@@ -209,7 +214,7 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         if (i !in _ui.value.items.indices) return
         stopAll()
         _ui.update {
-            it.copy(index = i, result = null, tries = 0, coaching = false, message = null, extraScores = null, evaluating = false)
+            it.copy(index = i, reaction = "", mood = "", result = null, tries = 0, coaching = false, message = null, extraScores = null, evaluating = false)
         }
     }
 
@@ -247,7 +252,7 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         val item = s.items.getOrNull(s.index) ?: return
         val lang = s.lesson?.lang ?: return
         val engine = pickEngine(s)
-        _ui.update { it.copy(result = null, message = null, extraScores = null) }
+        _ui.update { it.copy(reaction = "", mood = "", result = null, message = null, extraScores = null) }
         when (engine) {
             Engine.SERVER_PRON -> voice.startCapture { rec -> onRecorded(item, lang, rec) }
             Engine.ANDROID -> voice.start(lang) { heard -> onHeard(item, lang, heard, engine) }
@@ -325,19 +330,34 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
             if (course != null) c.learn.recordAttempt(course.id, lang, item.text, r.recognized, r.score, engineKey)
             checkSpeakingStep()
         }
-        if (!r.isGood) coach(item, lang, r, tries)
+        if (!r.isGood) {
+            coach(item, lang, r, tries)
+        } else {
+            val expl = course?.sourceLang ?: "vi"
+            reactor.passed(expl)?.let { text ->
+                _ui.update { it.copy(reaction = text, mood = RabbitMood.PROUD.code) }
+                speakJob?.cancel()
+                speakJob = viewModelScope.launch { c.say(text, expl, mood = RabbitMood.PROUD.code) }
+            }
+        }
     }
 
     /** Thỏ đọc chậm từ sai (rồi cả câu) và mời người dùng đọc lại; tự mở micro tối đa [MAX_TRIES] lần. */
     private fun coach(item: Item, lang: String, r: PronunciationResult, tries: Int) {
         val spaced = Languages.get(lang).spaced
+        val missed = if (spaced) r.words.filter { it.status != WordStatus.OK }.map { it.expected }.distinct() else emptyList()
+        val mood = reactor.mood(r.score)
         coachJob?.cancel()
         coachJob = viewModelScope.launch {
-            _ui.update { it.copy(coaching = true) }
+            _ui.update { it.copy(coaching = true, mood = mood) }
             try {
+                val expl = _ui.value.course?.sourceLang ?: "vi"
+                val reaction = reactor.react(expl, lang, _ui.value.lesson?.level ?: "A1", item.text, r, missed)
+                _ui.update { it.copy(reaction = reaction.text + "\n👉 " + reaction.tip) }
+                if (c.say(reaction.text + " " + reaction.tip, expl, mood = mood) == SpeakStatus.CANCELLED) return@launch
+                delay(250L)
                 if (spaced) {
-                    val problems = r.words.filter { it.status != WordStatus.OK }.map { it.expected }.distinct().take(3)
-                    for (w in problems) {
+                    for (w in missed.take(3)) {
                         val st = c.say(w, lang, slow = true)
                         if (st != SpeakStatus.OK) {
                             speakProblem(st, lang)?.let { m -> _ui.update { it.copy(message = m) } }
@@ -446,6 +466,7 @@ fun PronunciationScreen(nav: NavHostController, id: String) {
             vstate.listening -> RabbitState.LISTENING
             ui.evaluating -> RabbitState.THINKING
             speaking -> RabbitState.TALKING
+            ui.coaching && ui.reaction.isBlank() -> RabbitState.THINKING
             ui.result?.isGood == true -> RabbitState.HAPPY
             else -> RabbitState.IDLE
         }
@@ -476,14 +497,15 @@ fun PronunciationScreen(nav: NavHostController, id: String) {
             ui.message?.let { InfoBanner(it, tone = Tone.Warn, actionText = "Đóng", onAction = { vm.clearMessage() }) }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RabbitTeacher(rabbit, Modifier.height(170.dp), pulse)
+                RabbitTeacher(rabbit, Modifier.height(170.dp), pulse, RabbitMood.of(ui.mood))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     StatusPill((if (item.isWord) "Từ" else "Câu") + " ${ui.index + 1}/${ui.items.size}", Tone.Info)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = when {
-                            ui.coaching -> "Thỏ đang đọc chậm phần cần luyện…"
+                            ui.coaching && ui.reaction.isBlank() -> "Thỏ đang nghĩ xem nói gì với bạn…"
+                            ui.coaching -> "Thỏ đang chỉ bạn cách đọc lại…"
                             ui.evaluating -> "Đang chấm điểm…"
                             vstate.listening -> "Thỏ đang nghe bạn…"
                             ui.result?.isGood == true -> "Tuyệt vời! Sang câu tiếp nhé."
@@ -496,6 +518,12 @@ fun PronunciationScreen(nav: NavHostController, id: String) {
                 }
             }
 
+            if (ui.reaction.isNotBlank()) {
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Text(RabbitMood.of(ui.mood).label, style = MaterialTheme.typography.labelMedium, color = HalaColors.Yellow)
+                    Text(ui.reaction, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                }
+            }
             GlassCard(Modifier.fillMaxWidth(), glow = true) {
                 Text(item.text, style = MaterialTheme.typography.headlineSmall, color = HalaColors.Yellow, fontWeight = FontWeight.Bold)
                 if (item.reading.isNotBlank()) Text(item.reading, style = MaterialTheme.typography.bodyMedium, color = HalaColors.Cyan)

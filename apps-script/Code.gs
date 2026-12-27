@@ -118,6 +118,7 @@ function fail_(status, code, message, details) {
 
 function route_(method, path, body, req) {
   var key = method + ' ' + path;
+  REQ_DEVICE = /^[a-f0-9]{64}$/.test(req.device || '') ? req.device : '';
   if (key === 'GET v1/status') return status_();
   if (key === 'POST v1/auth/register') return register_(body);
   if (key === 'POST v1/auth/login') return login_(body);
@@ -237,28 +238,111 @@ function auth_(token) {
   return u;
 }
 
+/* ---------- Chống gian lận ---------- */
+var DEVICES = 'Devices', FRAUD = 'Fraud';
+var DEV_HEAD = ['device', 'users', 'usage_day', 'usage', 'strikes', 'strike_day', 'blocked_until'];
+var MAX_ACCOUNTS_PER_DEVICE = 2, STRIKES_TO_BLOCK = { register: 5, login: 20 }, BLOCK_SECONDS = 86400;
+var THROWAWAY = ['mailinator.com', 'guerrillamail.com', '10minutemail.com', 'tempmail.com', 'temp-mail.org', 'yopmail.com',
+  'trashmail.com', 'getnada.com', 'dispostable.com', 'sharklasers.com', 'maildrop.cc', 'throwawaymail.com', 'fakeinbox.com',
+  'mintemail.com', 'moakt.com', 'emailondeck.com', 'mailnesia.com', 'tempr.email', 'mohmal.com', '1secmail.com'];
+var REQ_DEVICE = '';
+
+function tab_(name, head) {
+  var ss = SpreadsheetApp.openById(props_().getProperty('SHEET_ID'));
+  var sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, sh.getMaxRows(), head.length).setNumberFormat('@');
+    sh.appendRow(head);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function devices_() {
+  return tab_(DEVICES, DEV_HEAD).getDataRange().getValues().slice(1).map(function (r, i) {
+    var d = { row: i + 2 };
+    DEV_HEAD.forEach(function (h, k) { d[h] = String(r[k] === undefined ? '' : r[k]).replace(/^'/, ''); });
+    return d;
+  });
+}
+
+function device_(id) {
+  return devices_().filter(function (d) { return d.device === id; })[0] ||
+    { row: 0, device: id, users: '[]', usage_day: '', usage: '{}', strikes: '0', strike_day: '', blocked_until: '0' };
+}
+
+function saveDevice_(d) {
+  var sh = tab_(DEVICES, DEV_HEAD), row = DEV_HEAD.map(function (h) { return safe_(d[h]); });
+  if (d.row) sh.getRange(d.row, 1, 1, row.length).setValues([row]); else { sh.appendRow(row); d.row = sh.getLastRow(); }
+}
+
+function notBlocked_(d) {
+  if (Number(d.blocked_until) > now_()) fail_(403, 'DEVICE_BLOCKED', 'Máy này bị tạm khoá 24 giờ do có dấu hiệu gian lận.');
+}
+
+/** Ghi một lần vi phạm; quá ngưỡng trong ngày thì tự khoá máy. Gọi bên trong locked_. */
+function strike_(d, kind, note) {
+  if (d.strike_day !== today_()) { d.strike_day = today_(); d.strikes = '0'; }
+  d.strikes = String(Number(d.strikes) + 1);
+  if (Number(d.strikes) >= STRIKES_TO_BLOCK[kind]) {
+    d.blocked_until = String(now_() + BLOCK_SECONDS);
+    tab_(FRAUD, ['time', 'device', 'kind', 'detail']).appendRow([new Date().toISOString(), d.device.slice(0, 16), kind, safe_(note)]);
+  }
+  saveDevice_(d);
+}
+
+function bind_(d, userId) {
+  var ids = JSON.parse(d.users || '[]');
+  if (ids.indexOf(String(userId)) >= 0) return false;
+  d.users = JSON.stringify(ids.concat(String(userId)).slice(-10));
+  return true;
+}
+
+/** a.b+x@gmail.com và ab@gmail.com là cùng một hộp thư. */
+function mailbox_(email) {
+  var p = email.split('@'), local = p[0].split('+')[0], domain = p[1] === 'googlemail.com' ? 'gmail.com' : p[1];
+  return (domain === 'gmail.com' ? local.replace(/\./g, '') : local) + '@' + domain;
+}
+
 function register_(body) {
   var email = email_(body.email), password = password_(body.password);
-  throttle_('register', 20, 3600);
+  if (!REQ_DEVICE) fail_(422, 'VALIDATION_ERROR', 'Hãy cập nhật ứng dụng lên bản mới nhất để đăng ký.');
+  if (THROWAWAY.indexOf(email.split('@')[1]) >= 0) fail_(422, 'VALIDATION_ERROR', 'Không dùng được email tạm thời.');
   return locked_(function () {
-    if (findByEmail_(email)) fail_(409, 'EMAIL_TAKEN', 'Email này đã được đăng ký.');
+    var d = device_(REQ_DEVICE);
+    notBlocked_(d);
+    var box = mailbox_(email);
+    if (users_().some(function (x) { return mailbox_(x.email) === box; })) fail_(409, 'EMAIL_TAKEN', 'Email này đã được đăng ký.');
+    if (JSON.parse(d.users || '[]').length >= MAX_ACCOUNTS_PER_DEVICE) {
+      strike_(d, 'register', 'Cố tạo thêm tài khoản: ' + email);
+      fail_(403, 'DEVICE_LIMIT', 'Máy này đã đạt tối đa ' + MAX_ACCOUNTS_PER_DEVICE + ' tài khoản. Hãy đăng nhập hoặc dùng «Quên mật khẩu».');
+    }
+    throttle_('register', 20, 3600);
     var sh = sheet_();
     var salt = Utilities.getUuid();
     var u = { id: nextId_(), email: email, name: String(body.display_name || '').trim().slice(0, 60), salt: salt,
       hash: hash_(password, salt), token_ver: '1', active: '1', plan: 'free', created_at: new Date().toISOString(),
       usage_day: '', usage: '{}', reset_hash: '', reset_exp: '0' };
     sh.appendRow(HEAD.map(function (h) { return safe_(u[h]); }));
+    bind_(d, u.id);
+    saveDevice_(d);
     return { status: 201, body: session_(u) };
   });
 }
 
 function login_(body) {
   var email = email_(body.email);
+  if (REQ_DEVICE) notBlocked_(device_(REQ_DEVICE));
   throttle_('login:' + email, 8, 900);
   var u = findByEmail_(email);
-  if (!u || hash_(String(body.password || ''), u.salt) !== u.hash) fail_(401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
+  if (!u || hash_(String(body.password || ''), u.salt) !== u.hash) {
+    if (REQ_DEVICE) locked_(function () { strike_(device_(REQ_DEVICE), 'login', 'Đăng nhập sai liên tục'); });
+    fail_(401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
+  }
   if (u.active !== '1') fail_(403, 'ACCOUNT_DISABLED', 'Tài khoản đã bị khoá.');
   CacheService.getScriptCache().remove('login:' + email);
+  if (REQ_DEVICE) locked_(function () { var d = device_(REQ_DEVICE); if (bind_(d, u.id)) saveDevice_(d); });
   return session_(u);
 }
 
@@ -321,6 +405,12 @@ function remove_(id) {
     if (Number(id) >= next) p.setProperty('NEXT_ID', String(Number(id) + 1));
     var u = users_().filter(function (x) { return x.id === id; })[0];
     if (u) sheet_().deleteRow(u.row);
+    devices_().forEach(function (d) {
+      var ids = JSON.parse(d.users || '[]');
+      if (ids.indexOf(id) < 0) return;
+      d.users = JSON.stringify(ids.filter(function (x) { return x !== id; }));
+      saveDevice_(d);
+    });
     var reports = SpreadsheetApp.openById(p.getProperty('SHEET_ID')).getSheetByName(REPORTS);
     if (!reports) return;
     var rows = reports.getDataRange().getValues();
@@ -351,15 +441,23 @@ function today_() { return new Date().toISOString().slice(0, 10); }
 
 function usage_(u) { return u.usage_day === today_() ? JSON.parse(u.usage || '{}') : {}; }
 
+/** Hạn mức tính theo cả tài khoản lẫn máy, nên lập thêm tài khoản không được thêm lượt. */
 function spend_(user, kind) {
+  if (!REQ_DEVICE) fail_(403, 'UPDATE_REQUIRED', 'Hãy cập nhật ứng dụng lên bản mới nhất.');
   throttle_('rate:' + user.id, 12, 60);
   locked_(function () {
-    var u = findByEmail_(user.email);
-    var used = usage_(u);
-    if ((used[kind] || 0) >= LIMITS[kind]) fail_(429, 'QUOTA_EXCEEDED', 'Hết hạn mức hôm nay.', { kind: kind, used: used[kind], limit: LIMITS[kind] });
+    var u = findByEmail_(user.email), d = device_(REQ_DEVICE);
+    notBlocked_(d);
+    var used = usage_(u), onDevice = usage_(d);
+    var count = Math.max(used[kind] || 0, onDevice[kind] || 0);
+    if (count >= LIMITS[kind]) fail_(429, 'QUOTA_EXCEEDED', 'Hết hạn mức hôm nay.', { kind: kind, used: count, limit: LIMITS[kind] });
     used[kind] = (used[kind] || 0) + 1;
-    u.usage_day = today_(); u.usage = JSON.stringify(used);
+    onDevice[kind] = (onDevice[kind] || 0) + 1;
+    u.usage_day = d.usage_day = today_();
+    u.usage = JSON.stringify(used); d.usage = JSON.stringify(onDevice);
+    bind_(d, u.id);
     save_(u);
+    saveDevice_(d);
   });
 }
 

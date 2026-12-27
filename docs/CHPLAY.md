@@ -10,7 +10,7 @@ Bản CH Play khác bản GitHub: không tự cập nhật (Google cấm), CH Pl
 3. Tạo ứng dụng, tải AAB lên.
 4. Chính sách quyền riêng tư: `https://github.com/minhlongoff233-svg/HalaAI-Multilingual/blob/main/docs/PRIVACY.md`. Nên thêm email liên hệ của bạn vào tệp đó.
 5. Link xoá tài khoản: `<link exec của bạn>?page=delete`.
-6. Data safety: khai email, tên, tin nhắn trong ứng dụng, bản ghi âm giọng nói (chỉ khi người dùng đồng ý chấm bằng AI, không lưu), mã hoá khi truyền, cho phép xoá.
+6. Data safety: khai email, tên, tin nhắn trong ứng dụng, bản ghi âm giọng nói (chỉ khi người dùng đồng ý chấm bằng AI, không lưu), mã hoá khi truyền, cho phép xoá. Khai thêm mục «Device or other IDs» (mã máy đã băm, mục đích: chống gian lận và bảo mật).
 7. App content: khai có nội dung do AI tạo; đối tượng từ 13 tuổi; phân loại độ tuổi; không quảng cáo.
 8. App access: tạo sẵn một tài khoản thử (email + mật khẩu) cho người duyệt.
 9. Store listing: icon 512 px (`docs/store/hala_icon_512.png`), ảnh bìa 1024x500, ít nhất 2 ảnh chụp màn hình.

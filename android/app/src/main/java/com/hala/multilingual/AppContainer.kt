@@ -54,7 +54,8 @@ class AppContainer(val app: Application) {
 
     val db: HalaDatabase = Room.databaseBuilder(app, HalaDatabase::class.java, "hala.db").build()
 
-    val net = ApiClient(NetworkModule(json, { serverUrl }, { token }).api, json)
+    private val deviceId by lazy { com.hala.multilingual.data.remote.DeviceId.of(app) }
+    val net = ApiClient(NetworkModule(json, { serverUrl }, { token }, { deviceId }).api, json)
 
     val content = ContentRepository(app, db, json)
     val rabbit = com.hala.multilingual.data.repo.RabbitMemory(app) { cfg.userEmail }

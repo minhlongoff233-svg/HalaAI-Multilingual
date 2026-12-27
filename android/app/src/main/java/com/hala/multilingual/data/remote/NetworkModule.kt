@@ -52,9 +52,9 @@ class AuthInterceptor(private val token: () -> String) : Interceptor {
     }
 }
 
-class NetworkModule(json: Json, server: () -> String, token: () -> String) {
+class NetworkModule(json: Json, server: () -> String, token: () -> String, device: () -> String = { "" }) {
     private val client: OkHttpClient = OkHttpClient.Builder()
-        .addInterceptor(DynamicBaseUrlInterceptor(server, ScriptBridgeInterceptor(server, token)))
+        .addInterceptor(DynamicBaseUrlInterceptor(server, ScriptBridgeInterceptor(server, token, device)))
         .addInterceptor(AuthInterceptor(token))
         .apply {
             if (BuildConfig.DEBUG) {

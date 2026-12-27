@@ -6,6 +6,7 @@ Cập nhật: 27/12/2026
 - **Tài khoản:** email, tên hiển thị (không bắt buộc), mật khẩu (chỉ lưu dạng băm), ngày tạo và số lượt dùng trong ngày. Lưu trong Google Sheet của quản trị viên, qua Google Apps Script.
 - **Trò chuyện, dịch, tạo bài học bằng AI:** nội dung bạn nhập được gửi tới máy chủ rồi tới Google Gemini để tạo câu trả lời. Ngữ cảnh trò chuyện được giữ tạm trên máy chủ tối đa 6 giờ.
 - **Trí nhớ của thỏ:** vài điều bạn kể khi trò chuyện (tên, sở thích, mục tiêu, lỗi hay gặp) được lưu trên thiết bị và gửi kèm cho AI ở lượt trò chuyện sau. Bạn xem, sửa, xoá hoặc tắt tại Cài đặt → Dữ liệu & nội dung → Trí nhớ của thỏ.
+- **Chống gian lận:** ứng dụng gửi một mã máy đã băm (tạo từ Android ID) cùng các yêu cầu tới máy chủ, để giới hạn số tài khoản và lượt AI trên mỗi máy và tạm khoá máy lạm dụng. Không dùng cho quảng cáo hay theo dõi.
 - **Báo cáo nội dung:** khi bạn bấm "Báo cáo", nội dung bị báo cáo và lý do được lưu lại để xem xét.
 - **Giọng nói:** ứng dụng dùng micro khi bạn bấm nói. Mặc định việc nhận dạng do dịch vụ có sẵn trên điện thoại thực hiện. Ở phần Luyện phát âm, nếu bạn đồng ý dùng "Chấm bằng AI", bản ghi âm được gửi qua máy chủ tới Google Gemini để chấm điểm; máy chủ HALA AI không lưu bản ghi. Bạn có thể tắt bất cứ lúc nào ở màn hình đó.
 - **Trên thiết bị:** tiến độ học, từ đã lưu, lịch sử trò chuyện.
