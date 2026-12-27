@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.ViewGroup
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -97,6 +99,11 @@ fun YouTubeDialog(lesson: LessonContent, explain: String, onClose: () -> Unit) {
                 val id = playing
                 if (id != null) Player(id, Modifier.fillMaxSize()) else if (loading) CircularProgressIndicator(color = HalaColors.Cyan)
             }
+            playing?.let { id ->
+                TextButton(onClick = { openUrl(context, Uri.parse("https://www.youtube.com/watch?v=$id")) }) {
+                    Text("Không phát được? Mở bằng YouTube", color = HalaColors.Cyan)
+                }
+            }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp)) {
                 KINDS.forEach { (code, label) ->
                     TextButton(onClick = { kind = code }) { Text(label, color = if (code == kind) HalaColors.Yellow else HalaColors.TextDim) }
@@ -124,6 +131,10 @@ fun YouTubeDialog(lesson: LessonContent, explain: String, onClose: () -> Unit) {
 
 private fun openSearch(context: Context, query: String) {
     val url = Uri.parse("https://m.youtube.com/results").buildUpon().appendQueryParameter("search_query", query).build()
+    openUrl(context, url)
+}
+
+private fun openUrl(context: Context, url: Uri) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url)) }
 }
 
@@ -133,6 +144,9 @@ private fun Player(videoId: String, modifier: Modifier) {
     val context = LocalContext.current
     val web = remember {
         WebView(context).apply {
+            // Không đặt kích thước thì khung cao 0 theo CSS phần trăm → màn đen.
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            webChromeClient = WebChromeClient()
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
@@ -151,7 +165,7 @@ private fun Player(videoId: String, modifier: Modifier) {
         // YouTube bắt buộc có địa chỉ nguồn (referrer), nếu thiếu sẽ báo lỗi 153.
         val origin = "https://${context.packageName}"
         val html = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head><body>
+<style>html,body{margin:0;background:#000}iframe{border:0;position:fixed;top:0;left:0;width:100%;height:100%}</style></head><body>
 <iframe src="https://www.youtube.com/embed/$videoId?autoplay=1&playsinline=1&rel=0&fs=0&origin=$origin"
 allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe></body></html>"""
         web.loadDataWithBaseURL(origin, html, "text/html", "utf-8", null)
