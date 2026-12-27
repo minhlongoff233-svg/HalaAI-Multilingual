@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.SlowMotionVideo
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,14 +39,20 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import com.hala.multilingual.AppContainer
 import com.hala.multilingual.data.local.CourseEntity
+import com.hala.multilingual.data.remote.ApiResult
+import com.hala.multilingual.data.remote.PronResp
 import com.hala.multilingual.domain.LessonContent
 import com.hala.multilingual.domain.Languages
 import com.hala.multilingual.domain.PronunciationResult
 import com.hala.multilingual.domain.Steps
 import com.hala.multilingual.domain.TextMatch
+import com.hala.multilingual.domain.WordResult
 import com.hala.multilingual.domain.WordStatus
 import com.hala.multilingual.domain.gloss
+import com.hala.multilingual.speech.RecordResult
 import com.hala.multilingual.speech.SpeakStatus
+import com.hala.multilingual.ui.AiState
+import com.hala.multilingual.ui.ENGINE_SERVER_PRON
 import com.hala.multilingual.ui.Heard
 import com.hala.multilingual.ui.LocalContainer
 import com.hala.multilingual.ui.VoiceInput
@@ -67,6 +74,8 @@ import com.hala.multilingual.ui.components.pronunciationAdvice
 import com.hala.multilingual.ui.display
 import com.hala.multilingual.ui.halaSwitchColors
 import com.hala.multilingual.ui.halaViewModel
+import com.hala.multilingual.ui.loadAiState
+import com.hala.multilingual.ui.pronReady
 import com.hala.multilingual.ui.rememberMicPermission
 import com.hala.multilingual.ui.speakProblem
 import com.hala.multilingual.ui.theme.HalaColors
@@ -78,6 +87,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import kotlin.math.roundToInt
 
 class PronunciationViewModel(private val c: AppContainer, private val idArg: String) : ViewModel() {
 
@@ -89,6 +102,8 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         val isWord: Boolean,
         val alternatives: List<String>,
     )
+
+    enum class Engine { ANDROID, SERVER_PRON }
 
     data class Ui(
         val loaded: Boolean = false,
@@ -105,11 +120,18 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         val autoRetry: Boolean = true,
         val best: Map<Int, Int> = emptyMap(),
         val message: String? = null,
+        val ai: AiState = AiState.Unknown,
+        /** null = chưa hỏi người dùng có đồng ý gửi ghi âm lên máy chủ hay không. */
+        val consent: Boolean? = null,
+        /** Máy chủ vừa lỗi hoặc hết lượt: phần còn lại của buổi chấm trên máy. */
+        val serverFailed: Boolean = false,
         val xpGained: Int = 0,
     )
 
     private val _ui = MutableStateFlow(Ui())
     val ui: StateFlow<Ui> = _ui.asStateFlow()
+
+    private val prefs = c.app.getSharedPreferences("consent", android.content.Context.MODE_PRIVATE)
 
     private val voice = VoiceInput(c, viewModelScope)
     val voiceState: StateFlow<VoiceInput.State> get() = voice.state
@@ -133,6 +155,11 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
                 )
             }
         }
+        _ui.update { it.copy(consent = if (prefs.contains("voice")) prefs.getBoolean("voice", false) else null) }
+        viewModelScope.launch {
+            val st = c.loadAiState()
+            _ui.update { it.copy(ai = st) }
+        }
     }
 
     private fun alternativesOf(reading: String): List<String> = if (reading.isBlank()) emptyList() else listOf(reading)
@@ -151,6 +178,24 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
     }
 
     // ───────────────────────── Bộ nhận dạng / chấm điểm ─────────────────────────
+
+    fun setConsent(agree: Boolean) {
+        prefs.edit().putBoolean("voice", agree).apply()
+        _ui.update { it.copy(consent = agree, serverFailed = false) }
+    }
+
+    /** Có thể chấm bằng AI (chưa xét người dùng đã đồng ý hay chưa). */
+    fun canUseServer(s: Ui): Boolean = c.cfg.loggedIn && s.ai.pronReady && !s.serverFailed
+
+    private fun pickEngine(s: Ui): Engine = if (canUseServer(s) && s.consent == true) Engine.SERVER_PRON else Engine.ANDROID
+
+    private fun labelOf(engine: Engine): String = when (engine) {
+        Engine.ANDROID -> "Android STT — ước lượng theo văn bản"
+        Engine.SERVER_PRON -> "AI trên máy chủ (Gemini) nghe bản ghi âm"
+    }
+
+    /** Nhãn bộ chấm điểm sẽ được dùng ở lượt nói kế tiếp (hiển thị trung thực cho người dùng). */
+    fun currentEngineLabel(s: Ui): String = labelOf(pickEngine(s))
 
     fun androidSttAvailable(): Boolean = c.stt.isAvailable()
 
@@ -201,22 +246,67 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
         val s = _ui.value
         val item = s.items.getOrNull(s.index) ?: return
         val lang = s.lesson?.lang ?: return
+        val engine = pickEngine(s)
         _ui.update { it.copy(result = null, message = null, extraScores = null) }
-        voice.start(lang) { heard -> onHeard(item, lang, heard) }
+        when (engine) {
+            Engine.SERVER_PRON -> voice.startCapture { rec -> onRecorded(item, lang, rec) }
+            Engine.ANDROID -> voice.start(lang, useServer = false) { heard -> onHeard(item, lang, heard, engine) }
+        }
     }
 
     private fun fail(message: String) = _ui.update { it.copy(message = message, evaluating = false) }
 
-    private fun onHeard(item: Item, lang: String, heard: Heard) {
+    private fun onHeard(item: Item, lang: String, heard: Heard, engine: Engine) {
         when (heard) {
             is Heard.Failed -> fail(heard.message)
             is Heard.Text -> {
                 val spaced = Languages.get(lang).spaced
                 val hypotheses = (listOf(heard.text) + heard.alternatives.take(2)).distinct()
                 val r = hypotheses.map { TextMatch.analyze(item.text, it, spaced, item.alternatives) }.maxBy { it.score }
-                applyResult(item, lang, r, heard.engine, ENGINE_LABEL, null)
+                applyResult(item, lang, r, heard.engine, labelOf(engine), null)
             }
         }
+    }
+
+    private fun onRecorded(item: Item, lang: String, rec: RecordResult) {
+        when (rec) {
+            RecordResult.Silent -> fail("Không nghe thấy giọng nói. Hãy bấm micro rồi nói to, rõ hơn.")
+            is RecordResult.Failed -> fail(rec.message)
+            is RecordResult.Ok -> viewModelScope.launch {
+                _ui.update { it.copy(evaluating = true) }
+                val plain = "text/plain".toMediaType()
+                val audio = MultipartBody.Part.createFormData("audio", "speech.wav", rec.wav.toRequestBody("audio/wav".toMediaType()))
+                val r = c.net.call { pronunciation(audio, lang.toRequestBody(plain), item.text.toRequestBody(plain)) }
+                when (r) {
+                    is ApiResult.Ok -> {
+                        val resp = r.value
+                        val extra = "Chính xác ${resp.accuracy.roundToInt()} · Trôi chảy ${resp.fluency.roundToInt()} · Đầy đủ ${resp.completeness.roundToInt()}"
+                        applyResult(item, lang, fromServer(resp), ENGINE_SERVER_PRON, labelOf(Engine.SERVER_PRON), extra)
+                    }
+                    is ApiResult.Err -> {
+                        _ui.update { it.copy(serverFailed = true) }
+                        fail(r.display(c.cfg.guest) + " Lượt nói sau sẽ chấm trên máy.")
+                    }
+                }
+                _ui.update { it.copy(evaluating = false) }
+            }
+        }
+    }
+
+    private fun fromServer(resp: PronResp): PronunciationResult {
+        val words = resp.words.map { w ->
+            val acc = w.accuracy
+            val status = when {
+                w.errorType.equals("Omission", ignoreCase = true) -> WordStatus.MISSING
+                w.errorType.equals("Mispronunciation", ignoreCase = true) -> if (acc >= 50) WordStatus.CLOSE else WordStatus.WRONG
+                w.errorType.equals("Insertion", ignoreCase = true) -> WordStatus.CLOSE
+                acc >= 80 -> WordStatus.OK
+                acc >= 50 -> WordStatus.CLOSE
+                else -> WordStatus.WRONG
+            }
+            WordResult(w.word, if (status == WordStatus.OK) w.word else null, status, acc / 100.0)
+        }
+        return PronunciationResult(resp.overall.roundToInt().coerceIn(0, 100), words, emptyList(), resp.recognizedText)
     }
 
     private fun applyResult(item: Item, lang: String, r: PronunciationResult, engineKey: String, label: String, extra: String?) {
@@ -292,7 +382,6 @@ class PronunciationViewModel(private val c: AppContainer, private val idArg: Str
 
     private companion object {
         const val MAX_TRIES = 3
-        const val ENGINE_LABEL = "Android STT — ước lượng theo văn bản"
     }
 }
 
@@ -307,6 +396,23 @@ fun PronunciationScreen(nav: NavHostController, id: String) {
     val pulse by c.tts.pulse.collectAsStateWithLifecycle()
     val mic = rememberMicPermission()
     DisposableEffect(Unit) { onDispose { vm.stopAll() } }
+
+    if (ui.consent == null && vm.canUseServer(ui)) {
+        AlertDialog(
+            onDismissRequest = { vm.setConsent(false) },
+            containerColor = HalaColors.Panel,
+            title = { Text("Chấm phát âm bằng AI?", color = Color.White) },
+            text = {
+                Text(
+                    "Giọng nói của bạn sẽ được ghi âm và gửi tới máy chủ HALA AI và Google Gemini để chấm điểm. " +
+                        "Nếu không đồng ý, ứng dụng chấm bằng nhận dạng giọng nói của điện thoại.",
+                    color = HalaColors.TextDim,
+                )
+            },
+            confirmButton = { TextButton(onClick = { vm.setConsent(true) }) { Text("Đồng ý", color = HalaColors.Cyan) } },
+            dismissButton = { TextButton(onClick = { vm.setConsent(false) }) { Text("Không", color = HalaColors.TextDim) } },
+        )
+    }
 
     val lesson = ui.lesson
     Column(Modifier.fillMaxSize()) {
@@ -343,7 +449,9 @@ fun PronunciationScreen(nav: NavHostController, id: String) {
             ui.result?.isGood == true -> RabbitState.HAPPY
             else -> RabbitState.IDLE
         }
-        val sttMissing = !vm.androidSttAvailable()
+        val engineWillUse = vm.currentEngineLabel(ui)
+        val androidEngine = engineWillUse.startsWith("Android")
+        val sttMissing = androidEngine && !vm.androidSttAvailable()
         val onMic = { if (!mic.granted) mic.request() else vm.toggleMic() }
 
         Column(
@@ -485,8 +593,18 @@ fun PronunciationScreen(nav: NavHostController, id: String) {
                     Switch(checked = ui.autoRetry, onCheckedChange = { vm.setAutoRetry(it) }, colors = halaSwitchColors())
                 }
                 Spacer(Modifier.height(6.dp))
+                if (vm.canUseServer(ui) && ui.consent != null) {
+                    TextButton(onClick = { vm.setConsent(ui.consent != true) }) {
+                        Text(if (ui.consent == true) "Chuyển sang chấm trên máy" else "Chấm bằng AI", color = HalaColors.Cyan)
+                    }
+                }
+                Text("Bộ chấm điểm: $engineWillUse", style = MaterialTheme.typography.labelMedium, color = HalaColors.Cyan)
                 Text(
-                    "Điểm là ước lượng dựa trên chữ mà bộ nhận dạng nghe được, không phải chấm âm vị. Hãy nói ở nơi yên tĩnh, cách micro một gang tay.",
+                    if (androidEngine) {
+                        "Điểm là ước lượng dựa trên chữ mà bộ nhận dạng nghe được, không phải chấm âm vị. Hãy nói ở nơi yên tĩnh, cách micro một gang tay."
+                    } else {
+                        "Bản ghi âm được gửi tới máy chủ và Google Gemini để chấm, máy chủ không lưu lại. Điểm do AI ước lượng."
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = HalaColors.TextDim,
                 )

@@ -23,6 +23,7 @@ const ctx={console:{log(){},warn(){},error:console.error},Logger:{log(){}},
   if(key.startsWith('bad'))return{getResponseCode:()=>429,getContentText:()=>'quota'};
   const s={text:'hi',translation:'chào'};
   const out=geminiMode==='chat'?{reply:s,feedback:{has_error:false},suggestions:[s]}:geminiMode==='tr'?{translations:['xin chào']}:
+   geminiMode==='pron'?{heard:'hi',overall:150,accuracy:80,words:[{word:'hi',accuracy:80,error:'omission'}]}:
    {title:'T',title_tr:'t',summary:'s',vocab:Array(5).fill({word:'w',meaning:'m',example:'a b'}),sentences:Array(2).fill(s),dialogue:Array(4).fill(s),grammar:[{title:'g',body:'b'}]};
   return{getResponseCode:()=>200,getContentText:()=>JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(out)}]}}]})}}}};
 vm.createContext(ctx);vm.runInContext(fs.readFileSync(process.argv[2]||require('path').join(__dirname,'..','apps-script','Code.gs'),'utf8'),ctx);
@@ -41,6 +42,9 @@ assert.equal(call('POST','v1/admin/keys',{keys:['x'.repeat(30)]},{admin:'wrong'}
 r=call('POST','v1/admin/keys',{keys:['bad'+'k'.repeat(30),'good'+'k'.repeat(30)]},{admin});assert.equal(r.body.keys.length,2);
 assert(!JSON.stringify(r).includes('k'.repeat(30)));
 for(let i=0;i<4;i++){r=call('POST','v1/chat',chat,{token});assert.equal(r.status,200);assert.equal(r.body.reply.text,'hi')}
+geminiMode='pron';r=call('POST','v1/pronunciation',{lang:'en',reference_text:'hi',audio:'QUJD'.repeat(50)},{token});
+assert.equal(r.status,200);assert.equal(r.body.overall,100);assert.equal(r.body.words[0].error_type,'Omission');
+assert.equal(call('POST','v1/pronunciation',{lang:'en',reference_text:'hi',audio:'x'},{token}).status,422);
 geminiMode='tr';assert.deepEqual(call('POST','v1/translate',{from_lang:'en',to_lang:'vi',texts:['hello']},{token}).body.translations,['xin chào']);
 geminiMode='lesson';r=call('POST','v1/lessons/generate',{source_lang:'vi',target_lang:'zh',level:'A1',topic:'chợ'},{token});assert.equal(r.status,200);assert.equal(r.body.lesson.vocab.length,5);
 assert.equal(call('POST','v1/auth/forgot',{email:'a@x.com'}).status,200);

@@ -52,6 +52,7 @@ import com.hala.multilingual.data.repo.Stats
 import com.hala.multilingual.domain.Level
 import com.hala.multilingual.domain.Steps
 import com.hala.multilingual.ui.ENGINE_ANDROID_STT
+import com.hala.multilingual.ui.ENGINE_SERVER_PRON
 import com.hala.multilingual.ui.components.EmptyState
 import com.hala.multilingual.ui.components.GlassCard
 import com.hala.multilingual.ui.components.InfoBanner
@@ -444,6 +445,7 @@ private fun toneFor(percent: Int): Tone = when {
 }
 
 private fun engineLabel(engine: String): String = when (engine) {
+    ENGINE_SERVER_PRON -> "chấm điểm bằng AI"
     ENGINE_ANDROID_STT -> "nhận dạng của Android"
     else -> engine
 }

@@ -95,8 +95,6 @@ data class ChatReq(
     @SerialName("stt_confidence") val sttConfidence: Double? = null,
     @SerialName("expected_text") val expectedText: String? = null,
     val explain: Boolean = true,
-    /** Câu thỏ vừa nói bằng bộ não có sẵn, để AI nối tiếp đúng mạch. */
-    val previous: String? = null,
 )
 
 @Serializable
@@ -149,6 +147,25 @@ data class GenerateReq(
 
 @Serializable
 data class GenerateResp(val lesson: LessonDto = LessonDto())
+
+@Serializable
+data class PronWord(
+    val word: String = "",
+    val accuracy: Double = 0.0,
+    @SerialName("error_type") val errorType: String = "None",
+)
+
+@Serializable
+data class PronResp(
+    @SerialName("recognized_text") val recognizedText: String = "",
+    val overall: Double = 0.0,
+    val accuracy: Double = 0.0,
+    val fluency: Double = 0.0,
+    val completeness: Double = 0.0,
+    val words: List<PronWord> = emptyList(),
+    val engine: String = "",
+    val feedback: String? = null,
+)
 
 @Serializable
 data class ManifestLang(

@@ -6,7 +6,7 @@ Cập nhật: 27/12/2026
 - **Tài khoản:** email, tên hiển thị (không bắt buộc), mật khẩu (chỉ lưu dạng băm), ngày tạo và số lượt dùng trong ngày. Lưu trong Google Sheet của quản trị viên, qua Google Apps Script.
 - **Trò chuyện, dịch, tạo bài học bằng AI:** nội dung bạn nhập được gửi tới máy chủ rồi tới Google Gemini để tạo câu trả lời. Ngữ cảnh trò chuyện được giữ tạm trên máy chủ tối đa 6 giờ.
 - **Báo cáo nội dung:** khi bạn bấm "Báo cáo", nội dung bị báo cáo và lý do được lưu lại để xem xét.
-- **Giọng nói:** ứng dụng dùng micro khi bạn bấm nói, để nhận dạng bằng dịch vụ có sẵn trên điện thoại (ví dụ của Google, theo chính sách của dịch vụ đó). HALA AI không gửi âm thanh về máy chủ của mình.
+- **Giọng nói:** ứng dụng dùng micro khi bạn bấm nói. Mặc định việc nhận dạng do dịch vụ có sẵn trên điện thoại thực hiện. Ở phần Luyện phát âm, nếu bạn đồng ý dùng "Chấm bằng AI", bản ghi âm được gửi qua máy chủ tới Google Gemini để chấm điểm; máy chủ HALA AI không lưu bản ghi. Bạn có thể tắt bất cứ lúc nào ở màn hình đó.
 - **Trên thiết bị:** tiến độ học, từ đã lưu, lịch sử trò chuyện.
 
 Ứng dụng không có quảng cáo, không bán dữ liệu.

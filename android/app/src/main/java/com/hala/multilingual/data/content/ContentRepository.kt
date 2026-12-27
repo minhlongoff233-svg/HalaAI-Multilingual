@@ -130,9 +130,6 @@ class ContentRepository(
         runCatching { json.decodeFromString<LessonDto>(e.json).toDomain() }.getOrNull()
     }
 
-    /** Toàn bộ bài học của một ngôn ngữ, cho bộ não trả lời tại chỗ. */
-    suspend fun allLessons(lang: String): List<LessonContent> = lessonInfosOnce(lang).mapNotNull { lesson(it.id) }
-
     suspend fun search(lang: String, query: String, limit: Int = 60): List<DictItem> = withContext(Dispatchers.IO) {
         val q = foldForSearch(query)
         val rows = if (q.isEmpty()) db.dict().browse(lang, limit) else db.dict().search(lang, q, limit)

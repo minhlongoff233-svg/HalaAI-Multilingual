@@ -239,6 +239,7 @@ fun SettingsScreen(nav: NavHostController) {
 
 private val USAGE_LABELS = linkedMapOf(
     "chat" to "Trò chuyện AI",
+    "assess" to "Chấm phát âm",
     "lesson_gen" to "Tạo bài học bằng AI",
     "translate" to "Dịch bằng AI",
 )

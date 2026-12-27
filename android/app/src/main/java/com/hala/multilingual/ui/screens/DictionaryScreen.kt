@@ -37,7 +37,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
-import com.hala.multilingual.domain.Brain
 import com.hala.multilingual.AppContainer
 import com.hala.multilingual.data.content.DictItem
 import com.hala.multilingual.data.content.foldForSearch
@@ -190,17 +189,9 @@ class DictionaryViewModel(private val c: AppContainer) : ViewModel() {
         }
         _ui.update { it.copy(ai = AiBox.Loading) }
         viewModelScope.launch {
-            // Ưu tiên bộ não có sẵn và bản dịch đã nhớ; chỉ hỏi AI khi cả hai đều không có.
-            val local = c.translations.get(text, from, to)
-                ?: Brain.translate(c.content.allLessons(from) + c.content.allLessons(to), text, from, to)
-            if (local != null) {
-                _ui.update { it.copy(ai = AiBox.Done(text, local, from, to)) }
-                return@launch
-            }
             when (val r = c.net.call { translate(TranslateReq(from, to, listOf(text))) }) {
                 is ApiResult.Ok -> {
                     val t = r.value.translations.firstOrNull().orEmpty()
-                    if (t.isNotBlank()) c.translations.put(text, from, to, t)
                     _ui.update {
                         it.copy(ai = if (t.isBlank()) AiBox.Failed("Máy chủ AI không trả về bản dịch.", false) else AiBox.Done(text, t, from, to))
                     }

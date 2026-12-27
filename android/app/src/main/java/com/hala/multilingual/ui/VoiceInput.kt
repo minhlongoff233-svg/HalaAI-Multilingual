@@ -1,6 +1,7 @@
 package com.hala.multilingual.ui
 
 import com.hala.multilingual.AppContainer
+import com.hala.multilingual.speech.RecordResult
 import com.hala.multilingual.speech.SttEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -14,6 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Tên bộ máy nhận dạng/chấm điểm, lưu vào lịch sử luyện tập và hiển thị cho người dùng. */
 const val ENGINE_ANDROID_STT = "android-stt"
+const val ENGINE_SERVER_PRON = "server-pronunciation"
 
 /** Kết quả một lượt nghe người dùng nói. */
 sealed interface Heard {
@@ -45,6 +47,9 @@ class VoiceInput(private val c: AppContainer, private val scope: CoroutineScope)
 
     private var job: Job? = null
 
+    @Volatile
+    private var recording = false
+
     /** Đang trong một lượt nghe do [start] khởi chạy. */
     val active: Boolean get() = job?.isActive == true
 
@@ -67,6 +72,34 @@ class VoiceInput(private val c: AppContainer, private val scope: CoroutineScope)
         }
     }
 
+    /** Chỉ ghi âm WAV (không nhận dạng) — dùng cho chấm phát âm bằng AI trên máy chủ. */
+    private suspend fun capture(): RecordResult {
+        if (!hasMicPermission(c.app)) {
+            return RecordResult.Failed("Chưa được cấp quyền micro. Hãy cấp quyền micro rồi thử lại.")
+        }
+        recording = true
+        _state.value = State(listening = true, ready = true)
+        try {
+            return coroutineScope {
+                val feed = launch { c.recorder.level.collect { _level.value = it } }
+                val rec = c.recorder.record()
+                feed.cancel()
+                rec
+            }
+        } finally {
+            recording = false
+            c.recorder.stop()
+            _state.value = State()
+            _level.value = 0f
+        }
+    }
+
+    /** Như [start] nhưng chỉ ghi âm, trả về âm thanh WAV. */
+    fun startCapture(onResult: (RecordResult) -> Unit) {
+        job?.cancel()
+        job = scope.launch { onResult(capture()) }
+    }
+
     /** Bắt đầu nghe ở nền của [scope] và gọi [onResult] khi có kết quả (không gọi nếu bị huỷ). */
     fun start(lang: String, onResult: (Heard) -> Unit) {
         job?.cancel()
@@ -74,12 +107,15 @@ class VoiceInput(private val c: AppContainer, private val scope: CoroutineScope)
     }
 
     /** Kết thúc ghi âm sớm và lấy kết quả (người dùng bấm micro lần nữa). */
-    fun finish() = c.stt.finishListening()
+    fun finish() {
+        if (recording) c.recorder.stop() else c.stt.finishListening()
+    }
 
     /** Huỷ hẳn, không lấy kết quả. */
     fun cancel() {
         job?.cancel()
         job = null
+        c.recorder.stop()
     }
 
     private suspend fun listenAndroid(lang: String): Heard {

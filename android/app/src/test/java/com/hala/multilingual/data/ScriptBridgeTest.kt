@@ -3,6 +3,7 @@ package com.hala.multilingual.data
 import com.hala.multilingual.data.remote.ScriptBridgeInterceptor
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -37,5 +38,26 @@ class ScriptBridgeTest {
         }
         assertEquals(exec, url)
         assertEquals("""{"method":"POST","path":"v1/chat","body":{"message":"hi"},"token":"tk"}""", sent)
+    }
+
+    @Test
+    fun sendsAudioAsBase64() {
+        var sent = ""
+        val fake = Interceptor { chain ->
+            sent = Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8()
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
+                .body("""{"status":200,"body":{}}""".toResponseBody("application/json".toMediaType()))
+                .build()
+        }
+        val client = OkHttpClient.Builder()
+            .addInterceptor(ScriptBridgeInterceptor({ "https://script.google.com/macros/s/abc/exec" }, { "tk" }))
+            .addInterceptor(fake).build()
+        val multipart = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("audio", "speech.wav", byteArrayOf(1, 2, 3).toRequestBody("audio/wav".toMediaType()))
+            .addFormDataPart("lang", "en")
+            .build()
+        client.newCall(Request.Builder().url("https://api.example.com/v1/pronunciation").post(multipart).build()).execute().close()
+
+        assertTrue(sent, sent.contains(""""body":{"audio":"AQID","lang":"en"}"""))
     }
 }

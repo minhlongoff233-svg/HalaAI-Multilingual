@@ -1,9 +1,13 @@
 package com.hala.multilingual.data.remote
 
 import com.hala.multilingual.data.content.ContentFileDto
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 
 interface HalaApi {
@@ -39,6 +43,14 @@ interface HalaApi {
 
     @POST("v1/lessons/generate")
     suspend fun generateLesson(@Body body: GenerateReq): GenerateResp
+
+    @Multipart
+    @POST("v1/pronunciation")
+    suspend fun pronunciation(
+        @Part audio: MultipartBody.Part,
+        @Part("lang") lang: RequestBody,
+        @Part("reference_text") referenceText: RequestBody,
+    ): PronResp
 
     @GET("v1/content/manifest")
     suspend fun manifest(): ManifestDto

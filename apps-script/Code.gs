@@ -8,7 +8,7 @@ var SHEET_NAME = 'Users';
 var REPORTS = 'Reports';
 var HEAD = ['id', 'email', 'name', 'salt', 'hash', 'token_ver', 'active', 'plan', 'created_at', 'usage_day', 'usage', 'reset_hash', 'reset_exp'];
 var DEFAULT_MODEL = 'gemini-3.5-flash-lite';
-var LIMITS = { chat: 40, lesson_gen: 5, translate: 100 };
+var LIMITS = { chat: 40, assess: 30, lesson_gen: 5, translate: 100 };
 var TOKEN_SECONDS = 7 * 24 * 3600;
 var HASH_ROUNDS = 1000;
 
@@ -111,6 +111,7 @@ function route_(method, path, body, req) {
   if (key === 'POST v1/report') return report_(user, body);
   if (key === 'GET v1/me') return me_(user);
   if (key === 'POST v1/chat') return chat_(user, body);
+  if (key === 'POST v1/pronunciation') return pron_(user, body);
   if (key === 'POST v1/translate') return translate_(user, body);
   if (key === 'POST v1/lessons/generate') return lesson_(user, body);
   if (key === 'POST v1/sync/push') fail_(501, 'NOT_SUPPORTED', 'Máy chủ miễn phí chưa hỗ trợ đồng bộ. Dữ liệu học vẫn lưu trên máy.');
@@ -123,7 +124,7 @@ function status_() {
   var none = { configured: false, provider: null, model: null };
   return { ok: true, version: 'gas-1', server_time: new Date().toISOString(), database: p.getProperty('SHEET_ID') ? 'ok' : 'missing',
     registration_open: true,
-    ai: { llm: on ? { configured: true, provider: 'gemini', model: model_() } : none, tts: none, stt: none, pronunciation: none } };
+    ai: { llm: on ? { configured: true, provider: 'gemini', model: model_() } : none, tts: none, stt: none, pronunciation: on ? { configured: true, provider: 'gemini', model: model_() } : none } };
 }
 
 /* ---------- Sheet ---------- */
@@ -406,7 +407,6 @@ function chat_(user, b) {
     'Return ONLY JSON: {"reply":{"text":"","reading":"","translation":"","tip":""},"feedback":{"has_error":false,"corrected_text":"","corrections":[{"original":"","corrected":"","explanation":""}],"pronunciation_focus":[""]},"suggestions":[{"text":"","translation":""}]}'
   ].join('\n');
   var turns = history.concat([{ role: 'user', text: start ? '(Start the conversation.)' : message }]);
-  if (!history.length && str_(b.previous, 800)) turns.unshift({ role: 'model', text: str_(b.previous, 800) });
   if (turns[0].role !== 'user') turns.unshift({ role: 'user', text: '(Start the conversation.)' });
   var ai = obj_(ask_(system, turns.map(function (t) { return { role: t.role, parts: [{ text: t.text }] }; })));
   var r = obj_(ai.reply), f = obj_(ai.feedback);
@@ -428,6 +428,28 @@ function chat_(user, b) {
       return { text: str_(s.text, 200), translation: str_(s.translation, 200) };
     }).filter(function (s) { return s.text; })
   };
+}
+
+/* ---------- Chấm phát âm ---------- */
+function pron_(user, b) {
+  var tgt = lang_(b.lang), target = str_(b.reference_text, 500), audio = typeof b.audio === 'string' ? b.audio : '';
+  if (!target || audio.length < 100 || audio.length > 2000000 || !/^[A-Za-z0-9+\/]+=*$/.test(audio))
+    fail_(422, 'VALIDATION_ERROR', 'Bản ghi âm không hợp lệ hoặc quá dài.');
+  spend_(user, 'assess');
+  var system = 'You are a strict ' + tgt + ' pronunciation coach. Listen to the recording and compare it with the target sentence in the user message. ' +
+    'Judge only what you actually hear; never assume the learner said the target. Silence, noise or a different sentence scores near 0. ' +
+    'words lists every word of the target in order (for languages without spaces, split into natural words). Scores are integers 0-100. ' +
+    'error is one of none, mispronunciation, omission. ' +
+    'Return ONLY JSON: {"heard":"","overall":0,"accuracy":0,"fluency":0,"completeness":0,"words":[{"word":"","accuracy":0,"error":"none"}]}';
+  var ai = obj_(ask_(system, [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data: audio } }, { text: 'Target: ' + target }] }]));
+  function score(v) { var n = Math.round(Number(v)); return n >= 0 ? Math.min(n, 100) : 0; }
+  if (ai.overall === undefined) fail_(502, 'AI_PROVIDER_ERROR', 'AI không chấm được, hãy thử lại.');
+  var types = { mispronunciation: 'Mispronunciation', omission: 'Omission' };
+  return { recognized_text: str_(ai.heard, 500), overall: score(ai.overall), accuracy: score(ai.accuracy), fluency: score(ai.fluency),
+    completeness: score(ai.completeness), engine: 'gemini',
+    words: arr_(ai.words).slice(0, 80).map(obj_).map(function (w) {
+      return { word: str_(w.word, 80), accuracy: score(w.accuracy), error_type: types[w.error] || 'None' };
+    }).filter(function (w) { return w.word; }) };
 }
 
 /* ---------- Dịch ---------- */

@@ -57,7 +57,7 @@ class AppContainer(val app: Application) {
     val net = ApiClient(NetworkModule(json, { serverUrl }, { token }).api, json)
 
     val content = ContentRepository(app, db, json)
-    val translations = com.hala.multilingual.data.repo.TranslationCache(app)
+    val recorder = com.hala.multilingual.speech.AudioRecorder()
 
     val learn = LearnRepository(db, content, settings, net)
 
